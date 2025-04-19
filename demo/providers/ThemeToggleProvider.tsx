@@ -1,0 +1,44 @@
+import { Theme, ThemeProps } from '@radix-ui/themes';
+import React, { createContext, useEffect, useState } from 'react';
+
+const STORAGE_KEY = 'radix-theme-appearance';
+
+export const ThemeToggleContext = createContext<{
+  appearance: ThemeProps['appearance'];
+  toggle: () => void;
+} | null>(null);
+
+type ThemeToggleProviderProps = ThemeProps & {
+  children: React.ReactNode;
+};
+
+export const ThemeToggleProvider = ({
+  children,
+  appearance,
+  ...rest
+}: ThemeToggleProviderProps) => {
+  const [currentAppearance, setCurrentAppearance] = useState<ThemeProps['appearance']>(appearance);
+
+  useEffect(() => {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === 'light' || saved === 'dark') {
+      setCurrentAppearance(saved);
+    }
+  }, []);
+
+  const toggle = () => {
+    setCurrentAppearance((prev) => {
+      const newAppearance = prev === 'light' ? 'dark' : 'light';
+      localStorage.setItem(STORAGE_KEY, newAppearance);
+      return newAppearance;
+    });
+  };
+
+  return (
+    <ThemeToggleContext.Provider value={{ appearance: currentAppearance, toggle }}>
+      <Theme {...rest} appearance={currentAppearance}>
+        {children}
+      </Theme>
+    </ThemeToggleContext.Provider>
+  );
+};
