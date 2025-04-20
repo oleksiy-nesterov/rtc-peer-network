@@ -36,7 +36,7 @@ export const ThemeToggleProvider = ({
 
   return (
     <ThemeToggleContext.Provider value={{ appearance: currentAppearance, toggle }}>
-      <Theme {...rest} appearance={currentAppearance}>
+      <Theme appearance={currentAppearance} {...rest}>
         {children}
       </Theme>
     </ThemeToggleContext.Provider>

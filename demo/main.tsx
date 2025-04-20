@@ -8,7 +8,12 @@ import { ThemeToggleProvider } from './providers/ThemeToggleProvider';
 
 const App = () => {
   return (
-    <ThemeToggleProvider accentColor="brown" radius="small" scaling="90%">
+    <ThemeToggleProvider
+      accentColor="brown"
+      radius="small"
+      scaling="90%"
+      panelBackground="translucent"
+    >
       <Demo />
     </ThemeToggleProvider>
   );

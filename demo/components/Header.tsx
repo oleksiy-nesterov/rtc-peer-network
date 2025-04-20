@@ -1,11 +1,27 @@
 import { SunIcon, MoonIcon } from '@radix-ui/react-icons';
-import { Button, DropdownMenu, Flex, Heading, IconButton, Separator, useThemeContext } from '@radix-ui/themes';
+import {
+  Button,
+  DropdownMenu,
+  Flex,
+  Heading,
+  IconButton,
+  Separator,
+  useThemeContext,
+} from '@radix-ui/themes';
 
 import { useThemeToggle } from '../hooks/useThemeToggle';
 
-export const Header = () => {
+type HeaderProps = {
+  onNewConnection: () => void;
+  onScanConnectionOffer: () => void;
+  onPasteConnectionOffer: () => void;
+};
+
+export const Header = (props: HeaderProps) => {
   const { appearance, toggle } = useThemeToggle();
   const { accentColor } = useThemeContext();
+
+  const { onNewConnection, onScanConnectionOffer, onPasteConnectionOffer } = props;
 
   return (
     <>
@@ -14,7 +30,23 @@ export const Header = () => {
           RTC Peer Network
         </Heading>
         <Flex gap="3" align="center">
-          <Button variant="outline">Init Connection</Button>
+          <DropdownMenu.Root>
+            <DropdownMenu.Trigger>
+              <Button variant="soft">
+                Create Connection
+                <DropdownMenu.TriggerIcon />
+              </Button>
+            </DropdownMenu.Trigger>
+            <DropdownMenu.Content>
+              <DropdownMenu.Item onClick={onNewConnection}>New Connection</DropdownMenu.Item>
+              <DropdownMenu.Item onClick={onScanConnectionOffer}>
+                Scan Connection Offer QR
+              </DropdownMenu.Item>
+              <DropdownMenu.Item onClick={onPasteConnectionOffer}>
+                Paste Connection Offer
+              </DropdownMenu.Item>
+            </DropdownMenu.Content>
+          </DropdownMenu.Root>
 
           <DropdownMenu.Root>
             <DropdownMenu.Trigger>
@@ -24,8 +56,8 @@ export const Header = () => {
               </Button>
             </DropdownMenu.Trigger>
             <DropdownMenu.Content>
-              <DropdownMenu.Item>Scan QR</DropdownMenu.Item>
-              <DropdownMenu.Item>Paste</DropdownMenu.Item>
+              <DropdownMenu.Item>Scan Connection Answer QR</DropdownMenu.Item>
+              <DropdownMenu.Item>Paste Connection Answer</DropdownMenu.Item>
             </DropdownMenu.Content>
           </DropdownMenu.Root>
 

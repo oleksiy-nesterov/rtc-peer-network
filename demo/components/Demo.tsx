@@ -1,19 +1,53 @@
-import { Flex, ScrollArea, Section } from '@radix-ui/themes';
+import { Flex, ScrollArea } from '@radix-ui/themes';
+import { useCallback, useState } from 'react';
 
 import { Connection } from './Connection';
 import { Header } from './Header';
+import { TextAreaDialog } from './TextAreaDialog';
 
 export const Demo = () => {
+  const [isPastOfferDialog, setIsPastOfferDialog] = useState(false);
+
+  const newConnection = useCallback(() => {
+    // ...
+  }, []);
+
+  const pasteConnectionOffer = useCallback(() => {
+    setIsPastOfferDialog(true);
+  }, []);
+
+  const scanConnectionOffer = useCallback(() => {
+    // ...
+  }, []);
+
+  const applyConnectionOffer = useCallback((offer: string) => {
+    console.log(offer);
+  }, []);
+
   return (
-    <Flex height="100dvh" direction="column">
-      <Header />
-      <ScrollArea type="always" scrollbars="vertical" style={{ flex: 1 }}>
-        <Flex direction="column" gap="3" p="5">
-          <Connection />
-          <Connection />
-          <Connection />
-        </Flex>
-      </ScrollArea>
-    </Flex>
+    <>
+      <Flex height="100dvh" direction="column">
+        <Header
+          onNewConnection={newConnection}
+          onPasteConnectionOffer={pasteConnectionOffer}
+          onScanConnectionOffer={scanConnectionOffer}
+        />
+        <ScrollArea type="always" scrollbars="vertical" style={{ flex: 1 }}>
+          <Flex direction="column" gap="3" p="5">
+            <Connection />
+            <Connection />
+            <Connection />
+          </Flex>
+        </ScrollArea>
+      </Flex>
+
+      <TextAreaDialog
+        isOpen={isPastOfferDialog}
+        onOpenChange={setIsPastOfferDialog}
+        title="Paste connection offer"
+        description="Paste here connection offer from your device"
+        onApply={applyConnectionOffer}
+      />
+    </>
   );
 };

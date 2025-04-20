@@ -4,10 +4,10 @@ export type RTCPeerNetworkConfig = {
   iceServers?: RTCIceServer[];
 };
 
-export type RTCPeer = {
+export type RTCConnection = {
   id: string;
   recipientId?: string;
-  connection: RTCPeerConnection;
+  peer: RTCPeerConnection;
   channel?: RTCDataChannel;
 };
 
@@ -17,7 +17,7 @@ export type RTCPeerMessageData = {
 };
 
 export type RTCPeerMessage = {
-  id: string;
+  connectionId: string;
   from: string;
   to: string;
 } & RTCPeerMessageData;

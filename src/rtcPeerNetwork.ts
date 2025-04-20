@@ -1,5 +1,5 @@
 import {
-  RTCPeer,
+  RTCConnection,
   RTCPeerMessage,
   RTCPeerMessageData,
   RTCPeerNetworkConfig,
@@ -9,13 +9,12 @@ import { generateId, waitLocalDescription } from './rtcPeerNetwork.utils';
 export class RTCPeerNetwork {
   id: string;
   channelId: string;
-  peers: RTCPeer[];
+  connections: RTCConnection[] = [];
   private iceServers?: RTCIceServer[];
 
   constructor(config: RTCPeerNetworkConfig = {}) {
     this.id = config.peerId || generateId();
     this.channelId = config.channelId || 'data';
-    this.peers = [];
     this.iceServers = config.iceServers;
   }
 
@@ -34,53 +33,52 @@ export class RTCPeerNetwork {
     this.onMessage(message);
   }
 
-  createConnection(remotePeerId?: string) {
-    const pc: RTCPeer = {
+  createConnection(recipientId?: string) {
+    const c: RTCConnection = {
+      recipientId,
       id: `${this.id}-${generateId()}`,
-      recipientId: remotePeerId,
-      connection: new RTCPeerConnection({ iceServers: this.iceServers }),
+      peer: new RTCPeerConnection({ iceServers: this.iceServers }),
     };
 
-    pc.channel = pc.connection.createDataChannel(this.channelId);
-    pc.channel.onmessage = (event) => {
+    c.channel = c.peer.createDataChannel(this.channelId);
+    c.channel.onmessage = (event) => {
       this.onIncomingMessage(JSON.parse(event.data));
     };
-    pc.channel.onopen = () => {
-      this.log(remotePeerId ? `Channel with ${remotePeerId} is OPEN` : 'Channel is OPEN');
+    c.channel.onopen = () => {
+      this.log(recipientId ? `Channel with ${recipientId} is OPEN` : 'Channel is OPEN');
     };
-    pc.channel.onopen = () => {
-      this.log(remotePeerId ? `Channel with ${remotePeerId} is CLOSED` : 'Channel is CLOSED');
+    c.channel.onopen = () => {
+      this.log(recipientId ? `Channel with ${recipientId} is CLOSED` : 'Channel is CLOSED');
     };
 
-    this.peers.push(pc);
-    return pc;
+    this.connections.push(c);
+    return c;
   }
 
   async createConnectionWithLocalOffer(): Promise<string> {
-    const pc = this.createConnection();
-    const offer = await pc.connection.createOffer();
-    const promise = waitLocalDescription(pc.connection);
-    await pc.connection.setLocalDescription(offer);
+    const c = this.createConnection();
+    const offer = await c.peer.createOffer();
+    const promise = waitLocalDescription(c.peer);
+    await c.peer.setLocalDescription(offer);
     return promise;
   }
 
-  async createConnectionByRemoteOffer(remotePeerId: string, offerSdp: string): Promise<string> {
-    const pc = this.createConnection(remotePeerId);
+  async createConnectionByRemoteOffer(recipientId: string, offerSdp: string): Promise<string> {
+    const c = this.createConnection(recipientId);
     const offer = new RTCSessionDescription({ type: 'offer', sdp: offerSdp });
-    await pc.connection.setRemoteDescription(offer);
-    const answer = await pc.connection.createAnswer();
-    const promise = waitLocalDescription(pc.connection);
-    await pc.connection.setLocalDescription(answer);
+    await c.peer.setRemoteDescription(offer);
+    const answer = await c.peer.createAnswer();
+    const promise = waitLocalDescription(c.peer);
+    await c.peer.setLocalDescription(answer);
     return promise;
   }
 
-  async applyRemoteAnswer(id: string, remotePeerId: string, answerSdp: string) {
-    const pc = this.peers.find((pc) => pc.id === id);
-    if (!pc) return null;
-
-    pc.recipientId = remotePeerId;
+  async applyRemoteAnswer(id: string, recipientId: string, answerSdp: string) {
+    const c = this.connections.find((c) => c.id === id);
+    if (!c) return null;
+    c.recipientId = recipientId;
     const answer = new RTCSessionDescription({ type: 'answer', sdp: answerSdp });
-    return pc.connection.setRemoteDescription(answer);
+    return c.peer.setRemoteDescription(answer);
   }
 
   sendMessage(
@@ -88,24 +86,24 @@ export class RTCPeerNetwork {
     recipientIds?: string[],
     excludeRecipientIds?: string[],
   ) {
-    this.peers.forEach((pc) => {
-      if (!pc.recipientId) {
+    this.connections.forEach((c) => {
+      if (!c.recipientId) {
         return;
       }
-      if (!pc.channel || pc.channel.readyState !== 'open') {
+      if (!c.channel || c.channel.readyState !== 'open') {
         return;
       }
-      if (recipientIds?.length && !recipientIds.includes(pc.recipientId)) {
+      if (recipientIds?.length && !recipientIds.includes(c.recipientId)) {
         return;
       }
-      if (excludeRecipientIds?.length && excludeRecipientIds.includes(pc.recipientId)) {
+      if (excludeRecipientIds?.length && excludeRecipientIds.includes(c.recipientId)) {
         return;
       }
-      pc.channel.send(
+      c.channel.send(
         JSON.stringify({
-          id: pc.id,
+          connectionId: c.id,
           from: this.id,
-          to: pc.recipientId,
+          to: c.recipientId,
           ...message,
         }),
       );
