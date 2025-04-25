@@ -77,12 +77,15 @@ export class RTCPeerNetwork extends EventTarget {
       });
     };
 
-    c.peer.onconnectionstatechange = c.peer.oniceconnectionstatechange = () => {
-      this.emit(c, {
-        type: RTCPeerNetworkEventType.CONNECTION_CHANGED,
-        recipientId,
-      });
-    };
+    c.peer.onconnectionstatechange =
+      c.peer.oniceconnectionstatechange =
+      c.peer.onsignalingstatechange =
+        () => {
+          this.emit(c, {
+            type: RTCPeerNetworkEventType.CONNECTION_CHANGED,
+            recipientId,
+          });
+        };
 
     this.emit(c, {
       type: RTCPeerNetworkEventType.CONNECTION_CREATED,

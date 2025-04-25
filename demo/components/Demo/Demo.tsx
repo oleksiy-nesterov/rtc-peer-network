@@ -14,7 +14,7 @@ export const Demo = () => {
   const [isPastOfferDialog, setIsPastOfferDialog] = useState(false);
 
   const newConnection = useCallback(() => {
-    network.createConnection();
+    network.createConnectionWithLocalOffer();
   }, [network]);
 
   const pasteConnectionOffer = useCallback(() => {
@@ -29,8 +29,6 @@ export const Demo = () => {
     console.log(offer);
   }, []);
 
-  console.log(network.connections.length);
-
   return (
     <>
       <Flex height="100dvh" direction="column">
@@ -42,8 +40,22 @@ export const Demo = () => {
         <ScrollArea type="always" scrollbars="vertical" className="scroll-area">
           <Flex direction="column" gap="3" p="5">
             {network.connections.map((connection) => {
-              const { id, updatedAt, recipientId } = connection;
-              return <Connection key={`${id}-${updatedAt}`} id={id} recipientId={recipientId} />;
+              const {
+                id,
+                updatedAt,
+                recipientId,
+                peer: { connectionState, signalingState },
+              } = connection;
+
+              return (
+                <Connection
+                  key={`${id}-${updatedAt}`}
+                  id={id}
+                  recipientId={recipientId}
+                  connectionState={connectionState}
+                  signalingState={signalingState}
+                />
+              );
             })}
           </Flex>
         </ScrollArea>
