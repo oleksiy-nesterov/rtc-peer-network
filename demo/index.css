@@ -4,3 +4,7 @@ body {
   padding: 0;
   overflow: hidden;
 }
+
+[data-panel-background='translucent'] {
+  backdrop-filter: blur(12px);
+}

@@ -48,6 +48,8 @@ export const TextAreaDialog = (props: TextAreaDialogProps) => {
               value={currentValue}
               onChange={change}
               placeholder={placeholder ? `${placeholder}...` : ''}
+              resize="vertical"
+              rows="5"
             />
           </label>
         </Flex>

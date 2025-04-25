@@ -1,16 +1,21 @@
+import './styles.css';
 import { Flex, ScrollArea } from '@radix-ui/themes';
 import { useCallback, useState } from 'react';
 
-import { Connection } from './Connection';
-import { Header } from './Header';
-import { TextAreaDialog } from './TextAreaDialog';
+import { useRTCPeerNetwork } from '../../../src/rtcPeerNetworkProvider';
+import { Connection } from '../Connection';
+
+import { Header } from '../Header';
+
+import { TextAreaDialog } from '../TextAreaDialog';
 
 export const Demo = () => {
+  const { network } = useRTCPeerNetwork();
   const [isPastOfferDialog, setIsPastOfferDialog] = useState(false);
 
   const newConnection = useCallback(() => {
-    // ...
-  }, []);
+    network.createConnection();
+  }, [network]);
 
   const pasteConnectionOffer = useCallback(() => {
     setIsPastOfferDialog(true);
@@ -24,6 +29,8 @@ export const Demo = () => {
     console.log(offer);
   }, []);
 
+  console.log(network.connections.length);
+
   return (
     <>
       <Flex height="100dvh" direction="column">
@@ -32,11 +39,12 @@ export const Demo = () => {
           onPasteConnectionOffer={pasteConnectionOffer}
           onScanConnectionOffer={scanConnectionOffer}
         />
-        <ScrollArea type="always" scrollbars="vertical" style={{ flex: 1 }}>
+        <ScrollArea type="always" scrollbars="vertical" className="scroll-area">
           <Flex direction="column" gap="3" p="5">
-            <Connection />
-            <Connection />
-            <Connection />
+            {network.connections.map((connection) => {
+              const { id, updatedAt, recipientId } = connection;
+              return <Connection key={`${id}-${updatedAt}`} id={id} recipientId={recipientId} />;
+            })}
           </Flex>
         </ScrollArea>
       </Flex>

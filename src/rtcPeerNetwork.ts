@@ -3,19 +3,38 @@ import {
   RTCPeerMessage,
   RTCPeerMessageData,
   RTCPeerNetworkConfig,
+  RTCPeerNetworkEvent,
+  RTCPeerNetworkEventType,
 } from './rtcPeerNetwork.types';
 import { generateId, waitLocalDescription } from './rtcPeerNetwork.utils';
 
-export class RTCPeerNetwork {
+export class RTCPeerNetwork extends EventTarget {
   id: string;
   channelId: string;
   connections: RTCConnection[] = [];
   private iceServers?: RTCIceServer[];
 
   constructor(config: RTCPeerNetworkConfig = {}) {
+    super();
     this.id = config.peerId || generateId();
     this.channelId = config.channelId || 'data';
     this.iceServers = config.iceServers;
+  }
+
+  private emit(
+    connection: RTCConnection,
+    eventData: Omit<RTCPeerNetworkEvent, 'id'> & { type: RTCPeerNetworkEventType },
+  ) {
+    connection.updatedAt = new Date().toISOString();
+    this.dispatchEvent(
+      new CustomEvent(eventData.type, {
+        detail: {
+          ...eventData,
+          type: eventData.type,
+          id: connection.id,
+        },
+      }),
+    );
   }
 
   private log(message: string) {
@@ -38,6 +57,7 @@ export class RTCPeerNetwork {
       recipientId,
       id: `${this.id}-${generateId()}`,
       peer: new RTCPeerConnection({ iceServers: this.iceServers }),
+      updatedAt: new Date().toISOString(),
     };
 
     c.channel = c.peer.createDataChannel(this.channelId);
@@ -45,11 +65,28 @@ export class RTCPeerNetwork {
       this.onIncomingMessage(JSON.parse(event.data));
     };
     c.channel.onopen = () => {
-      this.log(recipientId ? `Channel with ${recipientId} is OPEN` : 'Channel is OPEN');
+      this.emit(c, {
+        type: RTCPeerNetworkEventType.CHANNEL_OPENED,
+        recipientId,
+      });
     };
-    c.channel.onopen = () => {
-      this.log(recipientId ? `Channel with ${recipientId} is CLOSED` : 'Channel is CLOSED');
+    c.channel.onclose = () => {
+      this.emit(c, {
+        type: RTCPeerNetworkEventType.CHANNEL_CLOSED,
+        recipientId,
+      });
     };
+
+    c.peer.onconnectionstatechange = c.peer.oniceconnectionstatechange = () => {
+      this.emit(c, {
+        type: RTCPeerNetworkEventType.CONNECTION_CHANGED,
+        recipientId,
+      });
+    };
+
+    this.emit(c, {
+      type: RTCPeerNetworkEventType.CONNECTION_CREATED,
+    });
 
     this.connections.push(c);
     return c;
@@ -58,9 +95,14 @@ export class RTCPeerNetwork {
   async createConnectionWithLocalOffer(): Promise<string> {
     const c = this.createConnection();
     const offer = await c.peer.createOffer();
-    const promise = waitLocalDescription(c.peer);
+    const sdp = await waitLocalDescription(c.peer);
     await c.peer.setLocalDescription(offer);
-    return promise;
+
+    this.emit(c, {
+      type: RTCPeerNetworkEventType.CONNECTION_CREATED_WITH_LOCAL_OFFER,
+    });
+
+    return sdp;
   }
 
   async createConnectionByRemoteOffer(recipientId: string, offerSdp: string): Promise<string> {
@@ -68,17 +110,30 @@ export class RTCPeerNetwork {
     const offer = new RTCSessionDescription({ type: 'offer', sdp: offerSdp });
     await c.peer.setRemoteDescription(offer);
     const answer = await c.peer.createAnswer();
-    const promise = waitLocalDescription(c.peer);
+    const sdp = await waitLocalDescription(c.peer);
     await c.peer.setLocalDescription(answer);
-    return promise;
+
+    this.emit(c, {
+      type: RTCPeerNetworkEventType.CONNECTION_CREATED_BY_REMOTE_OFFER,
+      recipientId,
+    });
+
+    return sdp;
   }
 
-  async applyRemoteAnswer(id: string, recipientId: string, answerSdp: string) {
+  async applyRemoteAnswer(id: string, recipientId: string, answerSdp: string): Promise<boolean> {
     const c = this.connections.find((c) => c.id === id);
-    if (!c) return null;
+    if (!c) return false;
     c.recipientId = recipientId;
     const answer = new RTCSessionDescription({ type: 'answer', sdp: answerSdp });
-    return c.peer.setRemoteDescription(answer);
+    await c.peer.setRemoteDescription(answer);
+
+    this.emit(c, {
+      type: RTCPeerNetworkEventType.APPLY_REMOTE_ANSWER,
+      recipientId,
+    });
+
+    return true;
   }
 
   sendMessage(

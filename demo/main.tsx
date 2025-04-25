@@ -1,10 +1,10 @@
 import '@radix-ui/themes/styles.css';
 import './index.css';
-import React from 'react';
-import ReactDOM from 'react-dom/client';
+import { createRoot } from 'react-dom/client';
 
-import { Demo } from './components/Demo';
+import { Demo } from './components/Demo/Demo';
 import { ThemeToggleProvider } from './providers/ThemeToggleProvider';
+import { RTCPeerNetworkProvider } from '../src/rtcPeerNetworkProvider';
 
 const App = () => {
   return (
@@ -14,9 +14,11 @@ const App = () => {
       scaling="90%"
       panelBackground="translucent"
     >
-      <Demo />
+      <RTCPeerNetworkProvider>
+        <Demo />
+      </RTCPeerNetworkProvider>
     </ThemeToggleProvider>
   );
 };
 
-ReactDOM.createRoot(document.getElementById('root')!).render(<App />);
+createRoot(document.getElementById('root')!).render(<App />);
