@@ -25,6 +25,7 @@ export type RTCPeerMessage = {
 
 export enum RTCPeerNetworkEventType {
   CONNECTION_CHANGED = 'connection-changed',
+  CONNECTION_REMOVED = 'connection-removed',
   CONNECTION_CREATED = 'connection-created',
   CONNECTION_CREATED_WITH_LOCAL_OFFER = 'connection-created-with-local-offer',
   CONNECTION_CREATED_BY_REMOTE_OFFER = 'connection-created-by-remote-offer',

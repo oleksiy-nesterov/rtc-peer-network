@@ -3,6 +3,7 @@ import { Flex, ScrollArea } from '@radix-ui/themes';
 import { useCallback, useState } from 'react';
 
 import { useRTCPeerNetwork } from '../../../src/rtcPeerNetworkProvider';
+import { Alert, AlertProps } from '../Alert';
 import { Connection } from '../Connection';
 
 import { Header } from '../Header';
@@ -13,9 +14,34 @@ export const Demo = () => {
   const { network } = useRTCPeerNetwork();
   const [isPastOfferDialog, setIsPastOfferDialog] = useState(false);
 
+  const [isAlert, setIsAlert] = useState(false);
+  const [alertProps, setAlertProps] = useState<Omit<AlertProps, 'isOpen' | 'onOpenChange'>>();
+
   const newConnection = useCallback(() => {
     network.createConnectionWithLocalOffer();
   }, [network]);
+
+  const closeConnection = useCallback(
+    (id: string) => {
+      setAlertProps({
+        title: 'Close connection',
+        description: 'Are you sure you want to close this connection?',
+        actionLabel: 'Close Connection',
+        onAction: () => {
+          network.closeConnection(id);
+        },
+      });
+      setIsAlert(true);
+    },
+    [network],
+  );
+
+  const copyConnectionOffer = useCallback(
+    (id: string) => {
+      // ...
+    },
+    [network],
+  );
 
   const pasteConnectionOffer = useCallback(() => {
     setIsPastOfferDialog(true);
@@ -54,6 +80,8 @@ export const Demo = () => {
                   recipientId={recipientId}
                   connectionState={connectionState}
                   signalingState={signalingState}
+                  onClose={closeConnection}
+                  onOfferCopy={copyConnectionOffer}
                 />
               );
             })}
@@ -68,6 +96,8 @@ export const Demo = () => {
         description="Paste here connection offer from your device"
         onApply={applyConnectionOffer}
       />
+
+      <Alert isOpen={isAlert} onOpenChange={setIsAlert} {...alertProps} />
     </>
   );
 };

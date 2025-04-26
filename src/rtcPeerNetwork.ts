@@ -12,7 +12,7 @@ export class RTCPeerNetwork extends EventTarget {
   id: string;
   channelId: string;
   connections: RTCConnection[] = [];
-  private iceServers?: RTCIceServer[];
+  private readonly iceServers?: RTCIceServer[];
 
   constructor(config: RTCPeerNetworkConfig = {}) {
     super();
@@ -52,6 +52,32 @@ export class RTCPeerNetwork extends EventTarget {
     this.onMessage(message);
   }
 
+  getConnection(id: string) {
+    const c = this.connections.find((c) => c.id === id);
+    if (!c) {
+      return null;
+    }
+    return c;
+  }
+
+  removeConnection(c: RTCConnection) {
+    this.emit(c, {
+      type: RTCPeerNetworkEventType.CONNECTION_REMOVED,
+    });
+    if (c.peer.connectionState !== 'closed') {
+      c.peer.close();
+    }
+    this.connections = this.connections.filter((connection) => connection.id !== c.id);
+  }
+
+  closeConnection(id: string) {
+    const c = this.getConnection(id);
+    if (!c) {
+      return;
+    }
+    this.removeConnection(c);
+  }
+
   createConnection(recipientId?: string) {
     const c: RTCConnection = {
       recipientId,
@@ -79,8 +105,13 @@ export class RTCPeerNetwork extends EventTarget {
 
     c.peer.onconnectionstatechange =
       c.peer.oniceconnectionstatechange =
+      c.peer.onicegatheringstatechange =
       c.peer.onsignalingstatechange =
         () => {
+          if (c.peer.connectionState === 'closed') {
+            this.removeConnection(c);
+            return;
+          }
           this.emit(c, {
             type: RTCPeerNetworkEventType.CONNECTION_CHANGED,
             recipientId,
@@ -96,36 +127,44 @@ export class RTCPeerNetwork extends EventTarget {
   }
 
   async createConnectionWithLocalOffer(): Promise<string> {
-    const c = this.createConnection();
-    const offer = await c.peer.createOffer();
-    const sdp = await waitLocalDescription(c.peer);
-    await c.peer.setLocalDescription(offer);
+    try {
+      const c = this.createConnection();
+      const offer = await c.peer.createOffer();
+      const sdp = await waitLocalDescription(c.peer);
+      await c.peer.setLocalDescription(offer);
 
-    this.emit(c, {
-      type: RTCPeerNetworkEventType.CONNECTION_CREATED_WITH_LOCAL_OFFER,
-    });
+      this.emit(c, {
+        type: RTCPeerNetworkEventType.CONNECTION_CREATED_WITH_LOCAL_OFFER,
+      });
 
-    return sdp;
+      return sdp;
+    } catch (_error) {
+      return '';
+    }
   }
 
   async createConnectionByRemoteOffer(recipientId: string, offerSdp: string): Promise<string> {
-    const c = this.createConnection(recipientId);
-    const offer = new RTCSessionDescription({ type: 'offer', sdp: offerSdp });
-    await c.peer.setRemoteDescription(offer);
-    const answer = await c.peer.createAnswer();
-    const sdp = await waitLocalDescription(c.peer);
-    await c.peer.setLocalDescription(answer);
+    try {
+      const c = this.createConnection(recipientId);
+      const offer = new RTCSessionDescription({ type: 'offer', sdp: offerSdp });
+      await c.peer.setRemoteDescription(offer);
+      const answer = await c.peer.createAnswer();
+      const sdp = await waitLocalDescription(c.peer);
+      await c.peer.setLocalDescription(answer);
 
-    this.emit(c, {
-      type: RTCPeerNetworkEventType.CONNECTION_CREATED_BY_REMOTE_OFFER,
-      recipientId,
-    });
+      this.emit(c, {
+        type: RTCPeerNetworkEventType.CONNECTION_CREATED_BY_REMOTE_OFFER,
+        recipientId,
+      });
 
-    return sdp;
+      return sdp;
+    } catch (_error) {
+      return '';
+    }
   }
 
   async applyRemoteAnswer(id: string, recipientId: string, answerSdp: string): Promise<boolean> {
-    const c = this.connections.find((c) => c.id === id);
+    const c = this.getConnection(id);
     if (!c) return false;
     c.recipientId = recipientId;
     const answer = new RTCSessionDescription({ type: 'answer', sdp: answerSdp });
