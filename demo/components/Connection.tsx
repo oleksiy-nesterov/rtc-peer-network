@@ -1,5 +1,6 @@
-import { CopyIcon, LinkBreak2Icon, MoonIcon } from '@radix-ui/react-icons';
+import { LinkBreak2Icon } from '@radix-ui/react-icons';
 import { Card, Flex, IconButton, Tooltip } from '@radix-ui/themes';
+import { CopyButton } from './CopyButton';
 import { Details } from './Details';
 
 type ConnectionProps = {
@@ -7,19 +8,15 @@ type ConnectionProps = {
   recipientId?: string;
   connectionState?: string;
   signalingState?: string;
+  localSdpMessage?: string;
   onClose: (id: string) => void;
-  onOfferCopy: (id: string) => void;
 };
 
 export const Connection = (props: ConnectionProps) => {
-  const { id, recipientId, connectionState, signalingState, onClose, onOfferCopy } = props;
+  const { id, recipientId, connectionState, signalingState, localSdpMessage, onClose } = props;
 
   const close = () => {
     onClose(id);
-  };
-
-  const copyOffer = () => {
-    onOfferCopy(id);
   };
 
   return (
@@ -35,12 +32,12 @@ export const Connection = (props: ConnectionProps) => {
               value: (
                 <>
                   {signalingState}
-                  {signalingState === 'have-local-offer' ? (
-                    <Tooltip content="Copy connection offer">
-                      <IconButton variant="ghost" radius="full" ml="3" onClick={copyOffer}>
-                        <CopyIcon />
-                      </IconButton>
-                    </Tooltip>
+                  {localSdpMessage ? (
+                    <CopyButton
+                      tooltip={`Copy connection ${signalingState === 'have-local-offer' ? 'offer' : 'answer'}`}
+                      value={localSdpMessage}
+                      ml="2"
+                    />
                   ) : null}
                 </>
               ),

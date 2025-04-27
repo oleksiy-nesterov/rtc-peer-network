@@ -25,6 +25,8 @@ export const RTCPeerNetworkProvider = ({ children, config }: RTCPeerNetworkProvi
       RTCPeerNetworkEventType.CONNECTION_CREATED,
       RTCPeerNetworkEventType.CONNECTION_CHANGED,
       RTCPeerNetworkEventType.CONNECTION_REMOVED,
+      RTCPeerNetworkEventType.CHANNEL_OPENED,
+      RTCPeerNetworkEventType.CHANNEL_CLOSED,
     ];
 
     events.forEach((event) => network.addEventListener(event, update));

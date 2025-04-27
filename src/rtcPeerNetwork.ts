@@ -1,12 +1,11 @@
 import {
   RTCConnection,
   RTCPeerMessage,
-  RTCPeerMessageData,
   RTCPeerNetworkConfig,
   RTCPeerNetworkEvent,
   RTCPeerNetworkEventType,
 } from './rtcPeerNetwork.types';
-import { generateId, waitLocalDescription } from './rtcPeerNetwork.utils';
+import { fnv1aHash, generateId, waitLocalDescription } from './rtcPeerNetwork.utils';
 
 export class RTCPeerNetwork extends EventTarget {
   id: string;
@@ -52,7 +51,7 @@ export class RTCPeerNetwork extends EventTarget {
     this.onMessage(message);
   }
 
-  getConnection(id: string) {
+  getConnectionById(id: string) {
     const c = this.connections.find((c) => c.id === id);
     if (!c) {
       return null;
@@ -71,7 +70,7 @@ export class RTCPeerNetwork extends EventTarget {
   }
 
   closeConnection(id: string) {
-    const c = this.getConnection(id);
+    const c = this.getConnectionById(id);
     if (!c) {
       return;
     }
@@ -108,7 +107,7 @@ export class RTCPeerNetwork extends EventTarget {
       c.peer.onicegatheringstatechange =
       c.peer.onsignalingstatechange =
         () => {
-          if (c.peer.connectionState === 'closed') {
+          if (['disconnected', 'failed', 'closed'].includes(c.peer.connectionState)) {
             this.removeConnection(c);
             return;
           }
@@ -130,14 +129,14 @@ export class RTCPeerNetwork extends EventTarget {
     try {
       const c = this.createConnection();
       const offer = await c.peer.createOffer();
-      const sdp = await waitLocalDescription(c.peer);
       await c.peer.setLocalDescription(offer);
+      const offerSdp = await waitLocalDescription(c.peer);
 
       this.emit(c, {
         type: RTCPeerNetworkEventType.CONNECTION_CREATED_WITH_LOCAL_OFFER,
       });
 
-      return sdp;
+      return offerSdp;
     } catch (_error) {
       return '';
     }
@@ -149,22 +148,31 @@ export class RTCPeerNetwork extends EventTarget {
       const offer = new RTCSessionDescription({ type: 'offer', sdp: offerSdp });
       await c.peer.setRemoteDescription(offer);
       const answer = await c.peer.createAnswer();
-      const sdp = await waitLocalDescription(c.peer);
       await c.peer.setLocalDescription(answer);
+      const answerSdp = await waitLocalDescription(c.peer);
 
       this.emit(c, {
         type: RTCPeerNetworkEventType.CONNECTION_CREATED_BY_REMOTE_OFFER,
         recipientId,
       });
 
-      return sdp;
+      return answerSdp;
     } catch (_error) {
       return '';
     }
   }
 
-  async applyRemoteAnswer(id: string, recipientId: string, answerSdp: string): Promise<boolean> {
-    const c = this.getConnection(id);
+  async applyRemoteAnswer(
+    recipientId: string,
+    offerHash: string,
+    answerSdp: string,
+  ): Promise<boolean> {
+    const c = this.connections.find(
+      (c) =>
+        c.peer.localDescription?.type === 'offer' &&
+        fnv1aHash(c.peer.localDescription.sdp) === offerHash,
+    );
+
     if (!c) return false;
     c.recipientId = recipientId;
     const answer = new RTCSessionDescription({ type: 'answer', sdp: answerSdp });
@@ -178,27 +186,41 @@ export class RTCPeerNetwork extends EventTarget {
     return true;
   }
 
-  sendMessage(
-    message: RTCPeerMessageData,
-    recipientIds?: string[],
-    excludeRecipientIds?: string[],
-  ) {
+  getLocalSdpMessage(c: RTCConnection): string {
+    // if (c.channel?.readyState !== 'open') return '';
+    if (
+      !c.peer.localDescription?.sdp ||
+      ['disconnected', 'failed', 'closed'].includes(c.peer.connectionState)
+    )
+      return '';
+
+    const message: Omit<RTCPeerMessage, 'to'> = {
+      from: this.id,
+      data: {},
+    };
+
+    if (c.peer.localDescription.type === 'offer') {
+      message.data.offer = c.peer.localDescription.sdp;
+    } else if (c.peer.localDescription.type === 'answer' && c.peer.remoteDescription?.sdp) {
+      message.data.answer = c.peer.localDescription.sdp;
+      message.data.offerHash = fnv1aHash(c.peer.remoteDescription.sdp);
+    } else {
+      return '';
+    }
+
+    return JSON.stringify(message);
+  }
+
+  sendMessage(message: Omit<RTCPeerMessage, 'from' | 'to'>, recipientIds?: string[]) {
     this.connections.forEach((c) => {
-      if (!c.recipientId) {
-        return;
-      }
       if (!c.channel || c.channel.readyState !== 'open') {
         return;
       }
-      if (recipientIds?.length && !recipientIds.includes(c.recipientId)) {
-        return;
-      }
-      if (excludeRecipientIds?.length && excludeRecipientIds.includes(c.recipientId)) {
+      if (recipientIds?.length && c.recipientId && !recipientIds.includes(c.recipientId)) {
         return;
       }
       c.channel.send(
         JSON.stringify({
-          connectionId: c.id,
           from: this.id,
           to: c.recipientId,
           ...message,

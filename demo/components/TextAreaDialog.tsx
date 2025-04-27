@@ -1,15 +1,15 @@
 import { Button, Dialog, Flex, TextArea, Text } from '@radix-ui/themes';
 import { ChangeEvent, useState } from 'react';
 
-type TextAreaDialogProps = {
+export type TextAreaDialogProps = {
   isOpen: boolean;
   onOpenChange: (value: boolean) => void;
-  title: string;
-  description: string;
+  title?: string;
+  description?: string;
   label?: string;
   placeholder?: string;
   value?: string;
-  onApply: (value: string) => void;
+  onApply?: (value: string) => void;
 };
 
 export const TextAreaDialog = (props: TextAreaDialogProps) => {
@@ -22,20 +22,23 @@ export const TextAreaDialog = (props: TextAreaDialogProps) => {
 
   const close = () => {
     onOpenChange(false);
+    setCurrentValue('');
   };
 
   const apply = () => {
-    onApply(currentValue);
-    onOpenChange(false);
+    onApply?.(currentValue);
+    close();
   };
 
   return (
     <Dialog.Root open={isOpen} onOpenChange={onOpenChange}>
       <Dialog.Content maxWidth="450px" data-panel-background="translucent">
-        <Dialog.Title>{title}</Dialog.Title>
-        <Dialog.Description size="2" mb="4">
-          {description}
-        </Dialog.Description>
+        {title ? <Dialog.Title>{title}</Dialog.Title> : null}
+        {description ? (
+          <Dialog.Description size="2" mb="4">
+            {description}
+          </Dialog.Description>
+        ) : null}
 
         <Flex direction="column" gap="3">
           <label>
@@ -60,9 +63,11 @@ export const TextAreaDialog = (props: TextAreaDialogProps) => {
               Cancel
             </Button>
           </Dialog.Close>
-          <Dialog.Close>
-            <Button onClick={apply}>Apply</Button>
-          </Dialog.Close>
+          {onApply ? (
+            <Dialog.Close>
+              <Button onClick={apply}>Apply</Button>
+            </Dialog.Close>
+          ) : null}
         </Flex>
       </Dialog.Content>
     </Dialog.Root>

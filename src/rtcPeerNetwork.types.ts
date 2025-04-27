@@ -12,16 +12,12 @@ export type RTCConnection = {
   updatedAt?: string;
 };
 
-export type RTCPeerMessageData = {
-  type: 'data' | 'offer' | 'answer';
-  data: string;
-};
-
-export type RTCPeerMessage = {
-  connectionId: string;
+export type RTCPeerMessage<T = Record<string, unknown>> = {
   from: string;
   to: string;
-} & RTCPeerMessageData;
+  forward?: string;
+  data: T;
+};
 
 export enum RTCPeerNetworkEventType {
   CONNECTION_CHANGED = 'connection-changed',

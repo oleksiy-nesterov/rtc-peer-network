@@ -26,8 +26,10 @@ export const Alert = (props: AlertProps) => {
   return (
     <AlertDialog.Root open={isOpen} onOpenChange={onOpenChange}>
       <AlertDialog.Content maxWidth="450px">
-        <AlertDialog.Title>{title}</AlertDialog.Title>
-        <AlertDialog.Description size="2">{description}</AlertDialog.Description>
+        {title ? <AlertDialog.Title>{title}</AlertDialog.Title> : null}
+        {description ? (
+          <AlertDialog.Description size="2">{description}</AlertDialog.Description>
+        ) : null}
 
         <Flex gap="3" mt="4" justify="end">
           <AlertDialog.Cancel>

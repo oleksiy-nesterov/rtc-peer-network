@@ -15,13 +15,21 @@ type HeaderProps = {
   onNewConnection: () => void;
   onScanConnectionOffer: () => void;
   onPasteConnectionOffer: () => void;
+  onScanConnectionAnswer: () => void;
+  onPasteConnectionAnswer: () => void;
 };
 
 export const Header = (props: HeaderProps) => {
   const { appearance, toggle } = useThemeToggle();
   const { accentColor } = useThemeContext();
 
-  const { onNewConnection, onScanConnectionOffer, onPasteConnectionOffer } = props;
+  const {
+    onNewConnection,
+    onScanConnectionOffer,
+    onPasteConnectionOffer,
+    onScanConnectionAnswer,
+    onPasteConnectionAnswer,
+  } = props;
 
   return (
     <>
@@ -56,8 +64,12 @@ export const Header = (props: HeaderProps) => {
               </Button>
             </DropdownMenu.Trigger>
             <DropdownMenu.Content>
-              <DropdownMenu.Item>Scan Connection Answer QR</DropdownMenu.Item>
-              <DropdownMenu.Item>Paste Connection Answer</DropdownMenu.Item>
+              <DropdownMenu.Item onClick={onScanConnectionAnswer}>
+                Scan Connection Answer QR
+              </DropdownMenu.Item>
+              <DropdownMenu.Item onClick={onPasteConnectionAnswer}>
+                Paste Connection Answer
+              </DropdownMenu.Item>
             </DropdownMenu.Content>
           </DropdownMenu.Root>
 
