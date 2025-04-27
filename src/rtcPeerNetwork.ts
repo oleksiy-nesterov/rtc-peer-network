@@ -1,3 +1,4 @@
+import { COMPRESS_SIGNAL_DICTIONARY_v1 } from './rtcPeerNetwork.constants';
 import {
   RTCConnection,
   RTCPeerMessage,
@@ -5,7 +6,12 @@ import {
   RTCPeerNetworkEvent,
   RTCPeerNetworkEventType,
 } from './rtcPeerNetwork.types';
-import { fnv1aHash, generateId, waitLocalDescription } from './rtcPeerNetwork.utils';
+import {
+  compressToBase64,
+  fnv1aHash,
+  generateId,
+  waitLocalDescription,
+} from './rtcPeerNetwork.utils';
 
 export class RTCPeerNetwork extends EventTarget {
   id: string;
@@ -186,13 +192,8 @@ export class RTCPeerNetwork extends EventTarget {
     return true;
   }
 
-  getLocalSdpMessage(c: RTCConnection): string {
-    // if (c.channel?.readyState !== 'open') return '';
-    if (
-      !c.peer.localDescription?.sdp ||
-      ['disconnected', 'failed', 'closed'].includes(c.peer.connectionState)
-    )
-      return '';
+  getSignalMessage(c: RTCConnection): string {
+    if (!c.peer.localDescription?.sdp) return '';
 
     const message: Omit<RTCPeerMessage, 'to'> = {
       from: this.id,
@@ -208,7 +209,14 @@ export class RTCPeerNetwork extends EventTarget {
       return '';
     }
 
-    return JSON.stringify(message);
+    const str = JSON.stringify(message);
+
+    console.log(0, str.length, str);
+
+    const v1 = compressToBase64(str, COMPRESS_SIGNAL_DICTIONARY_v1);
+    console.log(1, v1.length, v1);
+
+    return str;
   }
 
   sendMessage(message: Omit<RTCPeerMessage, 'from' | 'to'>, recipientIds?: string[]) {

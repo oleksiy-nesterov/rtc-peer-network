@@ -99,7 +99,7 @@ export const Demo = () => {
                 peer: { connectionState, signalingState },
               } = connection;
 
-              const localSdpMessage = network.getLocalSdpMessage(connection);
+              const localSdpMessage = network.getSignalMessage(connection);
 
               return (
                 <Connection

@@ -1,3 +1,6 @@
+import { deflateSync, strToU8, inflateSync, strFromU8 } from 'fflate';
+import { CANDIDATES_FALLBACK_TIMEOUT } from './rtcPeerNetwork.constants';
+
 export const generateId = (): string => {
   return Math.random().toString(36).substr(2, 9);
 };
@@ -11,7 +14,32 @@ export const fnv1aHash = (str: string): string => {
   return hash.toString(16);
 };
 
-const CANDIDATES_FALLBACK_TIMEOUT = 3000;
+export const compressToBase64 = <T = never>(data: T, dictionary?: string[]): string => {
+  const json = typeof data === 'string' ? data : JSON.stringify(data);
+  const input = strToU8(json);
+
+  const compressed = dictionary
+    ? deflateSync(input, { level: 9, dictionary: strToU8(dictionary.join('')) })
+    : deflateSync(input, { level: 9 });
+
+  return btoa(String.fromCharCode(...compressed))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+};
+
+export const decompressFromBase64 = <T = never>(base64: string, dictionary?: string[]): T => {
+  const b64 = base64.replace(/-/g, '+').replace(/_/g, '/');
+  const binaryString = atob(b64);
+  const bytes = Uint8Array.from(binaryString, (c) => c.charCodeAt(0));
+
+  const decompressed = dictionary
+    ? inflateSync(bytes, { dictionary: strToU8(dictionary.join('')) })
+    : inflateSync(bytes);
+
+  const json = strFromU8(decompressed);
+  return JSON.parse(json);
+};
 
 export const waitLocalDescription = async (peer: RTCPeerConnection): Promise<string> => {
   return new Promise((resolve) => {
