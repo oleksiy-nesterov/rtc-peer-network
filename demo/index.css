@@ -5,6 +5,6 @@ body {
   overflow: hidden;
 }
 
-[data-panel-background='translucent'] {
-  backdrop-filter: blur(12px);
-}
+/*[data-panel-background='translucent'] {*/
+/*  backdrop-filter: blur(12px);*/
+/*}*/

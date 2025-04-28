@@ -9,27 +9,19 @@ import {
   useThemeContext,
 } from '@radix-ui/themes';
 
-import { useThemeToggle } from '../hooks/useThemeToggle';
+import { useThemeToggle } from '../providers/ThemeToggleProvider';
 
 type HeaderProps = {
   onNewConnection: () => void;
-  onScanConnectionOffer: () => void;
-  onPasteConnectionOffer: () => void;
-  onScanConnectionAnswer: () => void;
-  onPasteConnectionAnswer: () => void;
+  onNewConnectionWithSignal: () => void;
+  onConfirmConnectionBySignal: () => void;
 };
 
 export const Header = (props: HeaderProps) => {
   const { appearance, toggle } = useThemeToggle();
   const { accentColor } = useThemeContext();
 
-  const {
-    onNewConnection,
-    onScanConnectionOffer,
-    onPasteConnectionOffer,
-    onScanConnectionAnswer,
-    onPasteConnectionAnswer,
-  } = props;
+  const { onNewConnection, onNewConnectionWithSignal, onConfirmConnectionBySignal } = props;
 
   return (
     <>
@@ -47,31 +39,13 @@ export const Header = (props: HeaderProps) => {
             </DropdownMenu.Trigger>
             <DropdownMenu.Content>
               <DropdownMenu.Item onClick={onNewConnection}>New Connection</DropdownMenu.Item>
-              <DropdownMenu.Item onClick={onScanConnectionOffer}>
-                Scan Connection Offer QR
-              </DropdownMenu.Item>
-              <DropdownMenu.Item onClick={onPasteConnectionOffer}>
-                Paste Connection Offer
+              <DropdownMenu.Item onClick={onNewConnectionWithSignal}>
+                Use Connection Signal
               </DropdownMenu.Item>
             </DropdownMenu.Content>
           </DropdownMenu.Root>
 
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger>
-              <Button variant="soft">
-                Confirm Connection
-                <DropdownMenu.TriggerIcon />
-              </Button>
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Content>
-              <DropdownMenu.Item onClick={onScanConnectionAnswer}>
-                Scan Connection Answer QR
-              </DropdownMenu.Item>
-              <DropdownMenu.Item onClick={onPasteConnectionAnswer}>
-                Paste Connection Answer
-              </DropdownMenu.Item>
-            </DropdownMenu.Content>
-          </DropdownMenu.Root>
+          <Button onClick={onConfirmConnectionBySignal}>Confirm Connection</Button>
 
           <IconButton variant="ghost" radius="full" ml="3" onClick={toggle}>
             {appearance === 'dark' ? <MoonIcon /> : <SunIcon />}

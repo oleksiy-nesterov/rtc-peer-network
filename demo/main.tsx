@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { Demo } from './components/Demo/Demo';
 import { ThemeToggleProvider } from './providers/ThemeToggleProvider';
 import { RTCPeerNetworkProvider } from '../src/rtcPeerNetworkProvider';
+import { SpinnerOverlayProvider } from './providers/SpinnerProvider';
 
 const App = () => {
   return (
@@ -12,11 +13,13 @@ const App = () => {
       accentColor="brown"
       radius="small"
       scaling="90%"
-      panelBackground="translucent"
+      // panelBackground="translucent"
     >
-      <RTCPeerNetworkProvider>
-        <Demo />
-      </RTCPeerNetworkProvider>
+      <SpinnerOverlayProvider>
+        <RTCPeerNetworkProvider>
+          <Demo />
+        </RTCPeerNetworkProvider>
+      </SpinnerOverlayProvider>
     </ThemeToggleProvider>
   );
 };

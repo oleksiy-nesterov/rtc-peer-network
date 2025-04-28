@@ -1,5 +1,5 @@
 import { Theme, ThemeProps } from '@radix-ui/themes';
-import React, { createContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 
 const STORAGE_KEY = 'radix-theme-appearance';
 
@@ -41,4 +41,12 @@ export const ThemeToggleProvider = ({
       </Theme>
     </ThemeToggleContext.Provider>
   );
+};
+
+export const useThemeToggle = () => {
+  const context = useContext(ThemeToggleContext);
+  if (!context) {
+    throw new Error('useThemeToggle must be used inside ThemeToggleProvider');
+  }
+  return context;
 };

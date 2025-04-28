@@ -1,6 +1,5 @@
 import { COMPRESS_SIGNAL_DICTIONARY_v1 } from './rtcPeerNetwork.constants';
 import {
-  RTCConnection,
   RTCPeerMessage,
   RTCPeerNetworkConfig,
   RTCPeerNetworkEvent,
@@ -8,10 +7,42 @@ import {
 } from './rtcPeerNetwork.types';
 import {
   compressToBase64,
+  decompressFromBase64,
   fnv1aHash,
   generateId,
   waitLocalDescription,
 } from './rtcPeerNetwork.utils';
+
+class RTCConnection {
+  id: string;
+  recipientId?: string;
+  peer: RTCPeerConnection;
+  channel?: RTCDataChannel;
+  updatedAt: string;
+
+  constructor(networkId: string, recipientId?: string, iceServers?: RTCIceServer[]) {
+    this.recipientId = recipientId;
+    this.id = `${networkId}-${generateId()}`;
+    this.peer = new RTCPeerConnection({ iceServers });
+    this.updatedAt = new Date().toISOString();
+  }
+
+  get hasLocalDescriptionOffer() {
+    return this.peer.localDescription?.type === 'offer' && this.peer.localDescription?.sdp;
+  }
+
+  get hasLocalDescriptionAnswer() {
+    return this.peer.localDescription?.type === 'answer' && this.peer.remoteDescription?.sdp;
+  }
+
+  get localDescriptionHash() {
+    return this.peer.remoteDescription?.sdp ? fnv1aHash(this.peer.remoteDescription.sdp) : '';
+  }
+
+  get isDead() {
+    return ['disconnected', 'failed', 'closed'].includes(this.peer.connectionState);
+  }
+}
 
 export class RTCPeerNetwork extends EventTarget {
   id: string;
@@ -40,10 +71,6 @@ export class RTCPeerNetwork extends EventTarget {
         },
       }),
     );
-  }
-
-  private log(message: string) {
-    console.log(`[${this.id}] ${message}`);
   }
 
   private onMessage(message: RTCPeerMessage) {
@@ -84,12 +111,7 @@ export class RTCPeerNetwork extends EventTarget {
   }
 
   createConnection(recipientId?: string) {
-    const c: RTCConnection = {
-      recipientId,
-      id: `${this.id}-${generateId()}`,
-      peer: new RTCPeerConnection({ iceServers: this.iceServers }),
-      updatedAt: new Date().toISOString(),
-    };
+    const c = new RTCConnection(this.id, recipientId, this.iceServers);
 
     c.channel = c.peer.createDataChannel(this.channelId);
     c.channel.onmessage = (event) => {
@@ -113,7 +135,7 @@ export class RTCPeerNetwork extends EventTarget {
       c.peer.onicegatheringstatechange =
       c.peer.onsignalingstatechange =
         () => {
-          if (['disconnected', 'failed', 'closed'].includes(c.peer.connectionState)) {
+          if (c.isDead) {
             this.removeConnection(c);
             return;
           }
@@ -174,9 +196,7 @@ export class RTCPeerNetwork extends EventTarget {
     answerSdp: string,
   ): Promise<boolean> {
     const c = this.connections.find(
-      (c) =>
-        c.peer.localDescription?.type === 'offer' &&
-        fnv1aHash(c.peer.localDescription.sdp) === offerHash,
+      (c) => c.hasLocalDescriptionOffer && c.localDescriptionHash === offerHash,
     );
 
     if (!c) return false;
@@ -192,7 +212,7 @@ export class RTCPeerNetwork extends EventTarget {
     return true;
   }
 
-  getSignalMessage(c: RTCConnection): string {
+  getSignalMessage(c: RTCConnection, compress = false): string {
     if (!c.peer.localDescription?.sdp) return '';
 
     const message: Omit<RTCPeerMessage, 'to'> = {
@@ -200,23 +220,30 @@ export class RTCPeerNetwork extends EventTarget {
       data: {},
     };
 
-    if (c.peer.localDescription.type === 'offer') {
+    if (c.hasLocalDescriptionOffer) {
       message.data.offer = c.peer.localDescription.sdp;
-    } else if (c.peer.localDescription.type === 'answer' && c.peer.remoteDescription?.sdp) {
+    } else if (c.hasLocalDescriptionAnswer) {
       message.data.answer = c.peer.localDescription.sdp;
-      message.data.offerHash = fnv1aHash(c.peer.remoteDescription.sdp);
+      message.data.offerHash = c.localDescriptionHash;
     } else {
       return '';
     }
 
     const str = JSON.stringify(message);
+    return compress ? compressToBase64(str, COMPRESS_SIGNAL_DICTIONARY_v1) : str;
+  }
 
-    console.log(0, str.length, str);
+  dropMessageSource(data: string, compress = false) {
+    try {
+      const message = JSON.parse(compress ? decompressFromBase64(data) : data);
+      this.dropMessage(message);
+    } catch (_error) {
+      // ...
+    }
+  }
 
-    const v1 = compressToBase64(str, COMPRESS_SIGNAL_DICTIONARY_v1);
-    console.log(1, v1.length, v1);
-
-    return str;
+  dropMessage(message: RTCPeerMessage) {
+    // ...
   }
 
   sendMessage(message: Omit<RTCPeerMessage, 'from' | 'to'>, recipientIds?: string[]) {

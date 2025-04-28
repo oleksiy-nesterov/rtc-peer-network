@@ -23,11 +23,11 @@ export const CopyButton = (props: CopyButtonProps) => {
     }
   }, [value]);
 
-  return (
-    <Tooltip content={tooltip}>
-      <IconButton variant="ghost" radius="full" {...restProps} onClick={click}>
-        {isCopy ? <CheckIcon color="#46A758" /> : <CopyIcon />}
-      </IconButton>
-    </Tooltip>
+  const icon = (
+    <IconButton tabIndex={-1} variant="ghost" radius="full" {...restProps} onClick={click}>
+      {isCopy ? <CheckIcon color="#46A758" /> : <CopyIcon />}
+    </IconButton>
   );
+
+  return tooltip ? <Tooltip content={tooltip}>{icon}</Tooltip> : icon;
 };

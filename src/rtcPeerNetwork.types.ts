@@ -4,14 +4,6 @@ export type RTCPeerNetworkConfig = {
   iceServers?: RTCIceServer[];
 };
 
-export type RTCConnection = {
-  id: string;
-  recipientId?: string;
-  peer: RTCPeerConnection;
-  channel?: RTCDataChannel;
-  updatedAt?: string;
-};
-
 export type RTCPeerMessage<T = Record<string, unknown>> = {
   from: string;
   to: string;

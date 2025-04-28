@@ -1,6 +1,5 @@
-import { LinkBreak2Icon } from '@radix-ui/react-icons';
+import { CodeIcon, LinkBreak2Icon } from '@radix-ui/react-icons';
 import { Card, Flex, IconButton, Tooltip } from '@radix-ui/themes';
-import { CopyButton } from './CopyButton';
 import { Details } from './Details';
 
 type ConnectionProps = {
@@ -8,19 +7,23 @@ type ConnectionProps = {
   recipientId?: string;
   connectionState?: string;
   signalingState?: string;
-  localSdpMessage?: string;
   onClose: (id: string) => void;
+  onShowSignalMessage?: (id: string) => void;
 };
 
 export const Connection = (props: ConnectionProps) => {
-  const { id, recipientId, connectionState, signalingState, localSdpMessage, onClose } = props;
+  const { id, recipientId, connectionState, signalingState, onClose, onShowSignalMessage } = props;
 
   const close = () => {
     onClose(id);
   };
 
+  const showSignalMessage = () => {
+    onShowSignalMessage?.(id);
+  };
+
   return (
-    <Card size="2" variant="classic">
+    <Card size="2" variant="surface">
       <Flex justify="between" align="start" gap="3" p="3">
         <Details
           items={[
@@ -32,12 +35,18 @@ export const Connection = (props: ConnectionProps) => {
               value: (
                 <>
                   {signalingState}
-                  {localSdpMessage ? (
-                    <CopyButton
-                      tooltip={`Copy connection ${signalingState === 'have-local-offer' ? 'offer' : 'answer'}`}
-                      value={localSdpMessage}
-                      ml="2"
-                    />
+                  {onShowSignalMessage ? (
+                    <Tooltip content="Show signal message">
+                      <IconButton
+                        ml="2"
+                        tabIndex={-1}
+                        variant="ghost"
+                        radius="full"
+                        onClick={showSignalMessage}
+                      >
+                        <CodeIcon />
+                      </IconButton>
+                    </Tooltip>
                   ) : null}
                 </>
               ),
