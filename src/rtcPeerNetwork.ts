@@ -2,6 +2,7 @@ import { COMPRESS_SIGNAL_DICTIONARY_v1 } from './rtcPeerNetwork.constants';
 import {
   isAnswerRTCPeerMessage,
   isOfferRTCPeerMessage,
+  isRecipientsRTCPeerMessage,
   RTCPeerMessage,
   RTCPeerNetworkConfig,
   RTCPeerNetworkEvent,
@@ -74,6 +75,7 @@ export class RTCPeerNetwork extends EventTarget {
           ...eventData,
           type: eventData.type,
           id: connection.id,
+          recipientId: connection.recipientId,
         },
       }),
     );
@@ -115,18 +117,28 @@ export class RTCPeerNetwork extends EventTarget {
     c.channel.onopen = () => {
       this.emit(c, {
         type: RTCPeerNetworkEventType.CHANNEL_OPENED,
-        recipientId,
       });
     };
     c.channel.onclose = () => {
       this.emit(c, {
         type: RTCPeerNetworkEventType.CHANNEL_CLOSED,
-        recipientId,
       });
     };
 
-    c.peer.onconnectionstatechange =
-      c.peer.oniceconnectionstatechange =
+    c.peer.onconnectionstatechange = () => {
+      if (c.isDead) {
+        this.removeConnection(c);
+        return;
+      }
+      if (c.recipientId && c.peer.connectionState === 'connected') {
+        // send recipients
+      }
+      this.emit(c, {
+        type: RTCPeerNetworkEventType.CONNECTION_CHANGED,
+      });
+    };
+
+    c.peer.oniceconnectionstatechange =
       c.peer.onicegatheringstatechange =
       c.peer.onsignalingstatechange =
         () => {
@@ -136,7 +148,6 @@ export class RTCPeerNetwork extends EventTarget {
           }
           this.emit(c, {
             type: RTCPeerNetworkEventType.CONNECTION_CHANGED,
-            recipientId,
           });
         };
 
@@ -148,9 +159,9 @@ export class RTCPeerNetwork extends EventTarget {
     return c;
   }
 
-  async createConnectionWithLocalOffer(): Promise<string> {
+  async createConnectionWithLocalOffer(recipientId?: string): Promise<string> {
     try {
-      const c = this.createConnection();
+      const c = this.createConnection(recipientId);
       const offer = await c.peer.createOffer();
       await c.peer.setLocalDescription(offer);
       const offerSdp = await waitLocalDescription(c.peer);
@@ -176,7 +187,6 @@ export class RTCPeerNetwork extends EventTarget {
 
       this.emit(c, {
         type: RTCPeerNetworkEventType.CONNECTION_CREATED_BY_REMOTE_OFFER,
-        recipientId,
       });
 
       return answerSdp;
@@ -201,7 +211,6 @@ export class RTCPeerNetwork extends EventTarget {
 
     this.emit(c, {
       type: RTCPeerNetworkEventType.APPLY_REMOTE_ANSWER,
-      recipientId,
     });
 
     return true;
@@ -251,6 +260,12 @@ export class RTCPeerNetwork extends EventTarget {
     }
     if (isAnswerRTCPeerMessage(message)) {
       this.applyRemoteAnswer(message.from, message.data.offerHash, message.data.answer);
+      return;
+    }
+    if (isRecipientsRTCPeerMessage(message)) {
+      message.data.recipients.forEach((recipient) => {
+        // if no connection, create connection and send local offers
+      });
       return;
     }
     // custom message

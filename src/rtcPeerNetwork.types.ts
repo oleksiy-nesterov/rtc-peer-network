@@ -19,6 +19,10 @@ export type RTCPeerAnswerMessage = RTCPeerMessage & {
   data: { answer: string; offerHash: string };
 };
 
+export type RTCPeerRecipientsMessage = RTCPeerMessage & {
+  data: { recipients: string[] };
+};
+
 export const isOfferRTCPeerMessage = (message: RTCPeerMessage): message is RTCPeerOfferMessage => {
   return typeof message.data === 'object' && typeof message.data.offer === 'string';
 };
@@ -30,6 +34,16 @@ export const isAnswerRTCPeerMessage = (
     typeof message.data === 'object' &&
     typeof message.data.answer === 'string' &&
     typeof message.data.offerHash === 'string'
+  );
+};
+
+export const isRecipientsRTCPeerMessage = (
+  message: RTCPeerMessage,
+): message is RTCPeerRecipientsMessage => {
+  return (
+    typeof message.data === 'object' &&
+    Array.isArray(message.data.recipients) &&
+    message.data.recipients.every((item) => typeof item === 'string')
   );
 };
 
