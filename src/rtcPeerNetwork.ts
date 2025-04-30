@@ -230,7 +230,9 @@ export class RTCPeerNetwork extends EventTarget {
 
   dropMessageSource(data: string, compress = false) {
     try {
-      const message = compress ? decompressFromBase64(data.trim()) : JSON.parse(data);
+      const message = compress
+        ? decompressFromBase64(data.trim(), COMPRESS_SIGNAL_DICTIONARY_v1)
+        : JSON.parse(data);
       this.onMessage(message);
     } catch (_error) {
       // ...

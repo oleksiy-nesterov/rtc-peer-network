@@ -2,7 +2,6 @@ import './styles.css';
 import { Flex, ScrollArea } from '@radix-ui/themes';
 import { useCallback, useState } from 'react';
 
-import { RTCPeerMessage } from '../../../src/rtcPeerNetwork.types';
 import { useRTCPeerNetwork } from '../../../src/rtcPeerNetworkProvider';
 import { useSpinnerOverlay } from '../../providers/SpinnerProvider';
 import { Alert, AlertProps } from '../Alert';
@@ -115,7 +114,6 @@ export const Demo = () => {
                   connectionState={connectionState}
                   signalingState={signalingState}
                   onClose={closeConnection}
-                  localDescriptionHash={connection.localDescriptionHash}
                   onShowSignalMessage={
                     connection.hasLocalDescriptionOffer || connection.hasLocalDescriptionAnswer
                       ? showSignalMessage

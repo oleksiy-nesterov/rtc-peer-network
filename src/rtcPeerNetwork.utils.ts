@@ -18,11 +18,9 @@ export const compressToBase64 = <T = never>(data: T, dictionary?: string[]): str
   const json = typeof data === 'string' ? data : JSON.stringify(data);
   const input = strToU8(json);
 
-  // const compressed = dictionary
-  //   ? deflateSync(input, { level: 9, dictionary: strToU8(dictionary.join('')) })
-  //   : deflateSync(input, { level: 9 });
-
-  const compressed = deflateSync(input, { level: 9 });
+  const compressed = dictionary
+    ? deflateSync(input, { level: 9, dictionary: strToU8(dictionary.join('')) })
+    : deflateSync(input, { level: 9 });
 
   return btoa(String.fromCharCode(...compressed))
     .replace(/\+/g, '-')
@@ -35,11 +33,9 @@ export const decompressFromBase64 = <T = never>(base64: string, dictionary?: str
   const binaryString = atob(b64);
   const bytes = Uint8Array.from(binaryString, (c) => c.charCodeAt(0));
 
-  // const decompressed = dictionary
-  //   ? inflateSync(bytes, { dictionary: strToU8(dictionary.join('')) })
-  //   : inflateSync(bytes);
-
-  const decompressed = inflateSync(bytes);
+  const decompressed = dictionary
+    ? inflateSync(bytes, { dictionary: strToU8(dictionary.join('')) })
+    : inflateSync(bytes);
 
   const json = strFromU8(decompressed);
   return JSON.parse(json);
