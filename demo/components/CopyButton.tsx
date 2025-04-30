@@ -5,10 +5,11 @@ import { useCallback, useRef, useState } from 'react';
 type CopyButtonProps = Omit<IconButtonProps, 'onClick'> & {
   tooltip?: string;
   value?: string;
+  onClick?: (value: string) => void;
 };
 
 export const CopyButton = (props: CopyButtonProps) => {
-  const { tooltip = '', value = '', ...restProps } = props;
+  const { tooltip = '', value = '', onClick, ...restProps } = props;
   const [isCopy, setIsCopy] = useState(false);
   const interval = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -21,7 +22,8 @@ export const CopyButton = (props: CopyButtonProps) => {
     } catch (err) {
       console.error('Failed to copy!', err);
     }
-  }, [value]);
+    onClick?.(value);
+  }, [onClick, value]);
 
   const icon = (
     <IconButton tabIndex={-1} variant="ghost" radius="full" {...restProps} onClick={click}>

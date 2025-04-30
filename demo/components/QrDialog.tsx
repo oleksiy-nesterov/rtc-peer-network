@@ -46,7 +46,7 @@ export const QrDialog = (props: QrDialogProps) => {
           <QRCode size={256} value={value} />
           <StyledCode variant="outline" size="1">
             {value}
-            <CopyButton tooltip="copy" value={value} ml="2" />
+            <CopyButton tooltip="copy" value={value} onClick={close} ml="2" />
           </StyledCode>
         </Flex>
 

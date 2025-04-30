@@ -4,11 +4,33 @@ export type RTCPeerNetworkConfig = {
   iceServers?: RTCIceServer[];
 };
 
-export type RTCPeerMessage<T = Record<string, unknown>> = {
+export type RTCPeerMessage = {
   from: string;
   to: string;
-  forward?: string;
-  data: T;
+  data?: Record<string, unknown>;
+  payload?: unknown;
+};
+
+export type RTCPeerOfferMessage = RTCPeerMessage & {
+  data: { offer: string };
+};
+
+export type RTCPeerAnswerMessage = RTCPeerMessage & {
+  data: { answer: string; offerHash: string };
+};
+
+export const isOfferRTCPeerMessage = (message: RTCPeerMessage): message is RTCPeerOfferMessage => {
+  return typeof message.data === 'object' && typeof message.data.offer === 'string';
+};
+
+export const isAnswerRTCPeerMessage = (
+  message: RTCPeerMessage,
+): message is RTCPeerAnswerMessage => {
+  return (
+    typeof message.data === 'object' &&
+    typeof message.data.answer === 'string' &&
+    typeof message.data.offerHash === 'string'
+  );
 };
 
 export enum RTCPeerNetworkEventType {

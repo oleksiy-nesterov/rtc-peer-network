@@ -57,6 +57,13 @@ export const Demo = () => {
     [network],
   );
 
+  const applySignalMessage = useCallback(
+    (signal: string) => {
+      network.dropMessageSource(signal, true);
+    },
+    [network],
+  );
+
   const newConnection = useCallback(async () => {
     showSpinner();
     await network.createConnectionWithLocalOffer();
@@ -68,25 +75,19 @@ export const Demo = () => {
     setTextAreaDialogProps({
       title: 'Use connection signal',
       description: 'Paste here connection signal from your device to create new connection',
-      onApply: (data: string) => {
-        const message: RTCPeerMessage<{ offer: string }> = JSON.parse(data);
-        network.createConnectionByRemoteOffer(message.from, message.data.offer);
-      },
+      onApply: applySignalMessage,
     });
     setIsTextAreaDialog(true);
-  }, [network]);
+  }, [applySignalMessage]);
 
   const confirmConnectionBySignal = useCallback(() => {
     setTextAreaDialogProps({
       title: 'Use connection signal',
       description: 'Paste here connection signal from your device to confirm connection',
-      onApply: (data: string) => {
-        const message: RTCPeerMessage<{ answer: string; offerHash: string }> = JSON.parse(data);
-        network.applyRemoteAnswer(message.from, message.data.offerHash, message.data.answer);
-      },
+      onApply: applySignalMessage,
     });
     setIsTextAreaDialog(true);
-  }, [network]);
+  }, [applySignalMessage]);
 
   return (
     <>
@@ -114,6 +115,7 @@ export const Demo = () => {
                   connectionState={connectionState}
                   signalingState={signalingState}
                   onClose={closeConnection}
+                  localDescriptionHash={connection.localDescriptionHash}
                   onShowSignalMessage={
                     connection.hasLocalDescriptionOffer || connection.hasLocalDescriptionAnswer
                       ? showSignalMessage

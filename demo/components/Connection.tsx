@@ -7,12 +7,21 @@ type ConnectionProps = {
   recipientId?: string;
   connectionState?: string;
   signalingState?: string;
+  localDescriptionHash?: string;
   onClose: (id: string) => void;
   onShowSignalMessage?: (id: string) => void;
 };
 
 export const Connection = (props: ConnectionProps) => {
-  const { id, recipientId, connectionState, signalingState, onClose, onShowSignalMessage } = props;
+  const {
+    id,
+    recipientId,
+    connectionState,
+    signalingState,
+    localDescriptionHash,
+    onClose,
+    onShowSignalMessage,
+  } = props;
 
   const close = () => {
     onClose(id);
@@ -29,6 +38,7 @@ export const Connection = (props: ConnectionProps) => {
           items={[
             { label: 'Id', value: id },
             { label: 'Recipient Id', value: recipientId || '-' },
+            { label: 'Local Description Hash', value: localDescriptionHash || '-' },
             { label: 'State', value: connectionState },
             {
               label: 'Signal',

@@ -1,5 +1,7 @@
 import { COMPRESS_SIGNAL_DICTIONARY_v1 } from './rtcPeerNetwork.constants';
 import {
+  isAnswerRTCPeerMessage,
+  isOfferRTCPeerMessage,
   RTCPeerMessage,
   RTCPeerNetworkConfig,
   RTCPeerNetworkEvent,
@@ -36,6 +38,10 @@ class RTCConnection {
   }
 
   get localDescriptionHash() {
+    return this.peer.localDescription?.sdp ? fnv1aHash(this.peer.localDescription.sdp) : '';
+  }
+
+  get remoteDescriptionHash() {
     return this.peer.remoteDescription?.sdp ? fnv1aHash(this.peer.remoteDescription.sdp) : '';
   }
 
@@ -73,17 +79,6 @@ export class RTCPeerNetwork extends EventTarget {
     );
   }
 
-  private onMessage(message: RTCPeerMessage) {
-    console.log(`Received message from ${message.from}:`, message);
-  }
-
-  private onIncomingMessage(message: RTCPeerMessage) {
-    if (message.to && !message.to.includes(this.id)) {
-      return;
-    }
-    this.onMessage(message);
-  }
-
   getConnectionById(id: string) {
     const c = this.connections.find((c) => c.id === id);
     if (!c) {
@@ -115,7 +110,7 @@ export class RTCPeerNetwork extends EventTarget {
 
     c.channel = c.peer.createDataChannel(this.channelId);
     c.channel.onmessage = (event) => {
-      this.onIncomingMessage(JSON.parse(event.data));
+      this.dropMessageSource(JSON.parse(event.data));
     };
     c.channel.onopen = () => {
       this.emit(c, {
@@ -198,8 +193,8 @@ export class RTCPeerNetwork extends EventTarget {
     const c = this.connections.find(
       (c) => c.hasLocalDescriptionOffer && c.localDescriptionHash === offerHash,
     );
-
     if (!c) return false;
+
     c.recipientId = recipientId;
     const answer = new RTCSessionDescription({ type: 'answer', sdp: answerSdp });
     await c.peer.setRemoteDescription(answer);
@@ -215,16 +210,16 @@ export class RTCPeerNetwork extends EventTarget {
   getSignalMessage(c: RTCConnection, compress = false): string {
     if (!c.peer.localDescription?.sdp) return '';
 
-    const message: Omit<RTCPeerMessage, 'to'> = {
+    const message = {
       from: this.id,
-      data: {},
+      data: {} as Record<string, string>,
     };
 
     if (c.hasLocalDescriptionOffer) {
       message.data.offer = c.peer.localDescription.sdp;
     } else if (c.hasLocalDescriptionAnswer) {
       message.data.answer = c.peer.localDescription.sdp;
-      message.data.offerHash = c.localDescriptionHash;
+      message.data.offerHash = c.remoteDescriptionHash;
     } else {
       return '';
     }
@@ -235,30 +230,41 @@ export class RTCPeerNetwork extends EventTarget {
 
   dropMessageSource(data: string, compress = false) {
     try {
-      const message = JSON.parse(compress ? decompressFromBase64(data) : data);
-      this.dropMessage(message);
+      const message = compress ? decompressFromBase64(data.trim()) : JSON.parse(data);
+      this.onMessage(message);
     } catch (_error) {
       // ...
     }
   }
 
-  dropMessage(message: RTCPeerMessage) {
-    // ...
+  private onMessage(message: RTCPeerMessage) {
+    if (message.to && message.to !== this.id) {
+      // forward message to recipient
+      this.sendMessage(message, [message.to]);
+      return;
+    }
+    if (isOfferRTCPeerMessage(message)) {
+      this.createConnectionByRemoteOffer(message.from, message.data.offer);
+      return;
+    }
+    if (isAnswerRTCPeerMessage(message)) {
+      this.applyRemoteAnswer(message.from, message.data.offerHash, message.data.answer);
+      return;
+    }
+    // custom message
   }
 
-  sendMessage(message: Omit<RTCPeerMessage, 'from' | 'to'>, recipientIds?: string[]) {
-    this.connections.forEach((c) => {
-      if (!c.channel || c.channel.readyState !== 'open') {
-        return;
-      }
-      if (recipientIds?.length && c.recipientId && !recipientIds.includes(c.recipientId)) {
+  sendMessage(message: Partial<RTCPeerMessage>, recipientIds?: string[]) {
+    (recipientIds || [message.to]).filter(Boolean).forEach((recipientId) => {
+      const c = this.connections.find((c) => c.recipientId === recipientId);
+      if (!c || c.channel?.readyState !== 'open') {
         return;
       }
       c.channel.send(
         JSON.stringify({
-          from: this.id,
-          to: c.recipientId,
-          ...message,
+          to: recipientId,
+          from: message.from || this.id,
+          data: message.data || {},
         }),
       );
     });
