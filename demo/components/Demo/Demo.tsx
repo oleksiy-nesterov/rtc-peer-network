@@ -6,6 +6,7 @@ import { useRTCPeerNetwork } from '../../../src/rtcPeerNetworkProvider';
 import { useSpinnerOverlay } from '../../providers/SpinnerProvider';
 import { Alert, AlertProps } from '../Alert';
 import { Connection } from '../Connection';
+import { Footer } from '../Footer';
 import { Header } from '../Header';
 
 import { QrDialog, QrDialogProps } from '../QrDialog';
@@ -33,7 +34,7 @@ export const Demo = () => {
         description: 'Are you sure you want to close this connection?',
         actionLabel: 'Close Connection',
         onAction: () => {
-          network.closeConnection(id);
+          network.closeConnectionById(id);
         },
       });
       setIsAlert(true);
@@ -62,6 +63,10 @@ export const Demo = () => {
     },
     [network],
   );
+
+  const sendMessage = (message: string) => {
+    // ...
+  };
 
   const newConnection = useCallback(async () => {
     showSpinner();
@@ -110,6 +115,7 @@ export const Demo = () => {
                 <Connection
                   key={`${id}-${updatedAt}`}
                   id={id}
+                  senderId={network.id}
                   recipientId={recipientId}
                   connectionState={connectionState}
                   signalingState={signalingState}
@@ -124,6 +130,7 @@ export const Demo = () => {
             })}
           </Flex>
         </ScrollArea>
+        {network.isLive ? <Footer onSendMessage={sendMessage} /> : null}
       </Flex>
 
       <TextAreaDialog

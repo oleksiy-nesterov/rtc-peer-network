@@ -49,6 +49,10 @@ class RTCConnection {
   get isDead() {
     return ['disconnected', 'failed', 'closed'].includes(this.peer.connectionState);
   }
+
+  get isLive() {
+    return this.peer.connectionState === 'connected' && this.channel?.readyState === 'open';
+  }
 }
 
 export class RTCPeerNetwork extends EventTarget {
@@ -62,6 +66,10 @@ export class RTCPeerNetwork extends EventTarget {
     this.id = config.peerId || generateId();
     this.channelId = config.channelId || 'data';
     this.iceServers = config.iceServers;
+  }
+
+  get isLive() {
+    return this.connections.some((c) => c.isLive);
   }
 
   private emit(
@@ -81,6 +89,52 @@ export class RTCPeerNetwork extends EventTarget {
     );
   }
 
+  private onMessage(message: RTCPeerMessage, connection?: RTCConnection) {
+    let connections: RTCConnection[];
+    if (!connection) {
+      connections = this.connections.filter((connection) => connection.recipientId === message.to);
+    } else {
+      connections = [connection];
+    }
+    connections.forEach((c) => {
+      this.emit(c, {
+        type: RTCPeerNetworkEventType.CONNECTION_MESSAGE,
+        message: message,
+      });
+    });
+
+    if (message.to && message.to !== this.id) {
+      // forward message to recipient
+      this.sendMessage(message, [message.to]);
+      return;
+    }
+    if (isOfferRTCPeerMessage(message)) {
+      this.createConnectionByRemoteOffer(message.from, message.data.offer);
+      return;
+    }
+    if (isAnswerRTCPeerMessage(message)) {
+      this.applyRemoteAnswer(message.from, message.data.offerHash, message.data.answer);
+      return;
+    }
+    if (isRecipientsRTCPeerMessage(message)) {
+      message.data.recipients.forEach((recipient) => {
+        // if no connection, create a connection and send local offers
+      });
+      return;
+    }
+    // custom message
+  }
+
+  decompressMessageSource(data: string, compress = false): RTCPeerMessage | null {
+    try {
+      return compress
+        ? decompressFromBase64(data.trim(), COMPRESS_SIGNAL_DICTIONARY_v1)
+        : JSON.parse(data);
+    } catch (_error) {
+      return null;
+    }
+  }
+
   getConnectionById(id: string) {
     const c = this.connections.find((c) => c.id === id);
     if (!c) {
@@ -89,9 +143,9 @@ export class RTCPeerNetwork extends EventTarget {
     return c;
   }
 
-  removeConnection(c: RTCConnection) {
+  closeConnection(c: RTCConnection) {
     this.emit(c, {
-      type: RTCPeerNetworkEventType.CONNECTION_REMOVED,
+      type: RTCPeerNetworkEventType.CONNECTION_CLOSED,
     });
     if (c.peer.connectionState !== 'closed') {
       c.peer.close();
@@ -99,12 +153,12 @@ export class RTCPeerNetwork extends EventTarget {
     this.connections = this.connections.filter((connection) => connection.id !== c.id);
   }
 
-  closeConnection(id: string) {
+  closeConnectionById(id: string) {
     const c = this.getConnectionById(id);
     if (!c) {
       return;
     }
-    this.removeConnection(c);
+    this.closeConnection(c);
   }
 
   createConnection(recipientId?: string) {
@@ -112,7 +166,10 @@ export class RTCPeerNetwork extends EventTarget {
 
     c.channel = c.peer.createDataChannel(this.channelId);
     c.channel.onmessage = (event) => {
-      this.dropMessageSource(JSON.parse(event.data));
+      const message = this.decompressMessageSource(event.data);
+      if (message) {
+        this.onMessage(message, c);
+      }
     };
     c.channel.onopen = () => {
       this.emit(c, {
@@ -127,7 +184,7 @@ export class RTCPeerNetwork extends EventTarget {
 
     c.peer.onconnectionstatechange = () => {
       if (c.isDead) {
-        this.removeConnection(c);
+        this.closeConnection(c);
         return;
       }
       if (c.recipientId && c.peer.connectionState === 'connected') {
@@ -143,7 +200,7 @@ export class RTCPeerNetwork extends EventTarget {
       c.peer.onsignalingstatechange =
         () => {
           if (c.isDead) {
-            this.removeConnection(c);
+            this.closeConnection(c);
             return;
           }
           this.emit(c, {
@@ -210,7 +267,7 @@ export class RTCPeerNetwork extends EventTarget {
     await c.peer.setRemoteDescription(answer);
 
     this.emit(c, {
-      type: RTCPeerNetworkEventType.APPLY_REMOTE_ANSWER,
+      type: RTCPeerNetworkEventType.CONNECTION_APPLIED_REMOTE_ANSWER,
     });
 
     return true;
@@ -238,37 +295,11 @@ export class RTCPeerNetwork extends EventTarget {
   }
 
   dropMessageSource(data: string, compress = false) {
-    try {
-      const message = compress
-        ? decompressFromBase64(data.trim(), COMPRESS_SIGNAL_DICTIONARY_v1)
-        : JSON.parse(data);
-      this.onMessage(message);
-    } catch (_error) {
-      // ...
-    }
-  }
-
-  private onMessage(message: RTCPeerMessage) {
-    if (message.to && message.to !== this.id) {
-      // forward message to recipient
-      this.sendMessage(message, [message.to]);
+    const message = this.decompressMessageSource(data, compress);
+    if (!message) {
       return;
     }
-    if (isOfferRTCPeerMessage(message)) {
-      this.createConnectionByRemoteOffer(message.from, message.data.offer);
-      return;
-    }
-    if (isAnswerRTCPeerMessage(message)) {
-      this.applyRemoteAnswer(message.from, message.data.offerHash, message.data.answer);
-      return;
-    }
-    if (isRecipientsRTCPeerMessage(message)) {
-      message.data.recipients.forEach((recipient) => {
-        // if no connection, create connection and send local offers
-      });
-      return;
-    }
-    // custom message
+    this.onMessage(message);
   }
 
   sendMessage(message: Partial<RTCPeerMessage>, recipientIds?: string[]) {

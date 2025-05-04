@@ -18,8 +18,8 @@ type HeaderProps = {
 };
 
 export const Header = (props: HeaderProps) => {
-  const { appearance, toggle } = useThemeToggle();
   const { accentColor } = useThemeContext();
+  const { appearance, toggle } = useThemeToggle();
 
   const { onNewConnection, onNewConnectionWithSignal, onConfirmConnectionBySignal } = props;
 
