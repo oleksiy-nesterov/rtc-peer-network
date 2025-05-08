@@ -1,4 +1,4 @@
-import { DataList } from '@radix-ui/themes';
+import { DataList, Text } from '@radix-ui/themes';
 import { ReactNode } from 'react';
 
 type DetailsProps = {
@@ -15,7 +15,11 @@ export const Details = (props: DetailsProps) => {
         return (
           <DataList.Item key={item.label}>
             <DataList.Label minWidth={minLabelWidth}>{item.label}</DataList.Label>
-            <DataList.Value>{item.value}</DataList.Value>
+            <DataList.Value>
+              <Text size="1">
+                <code>{item.value}</code>
+              </Text>
+            </DataList.Value>
           </DataList.Item>
         );
       })}

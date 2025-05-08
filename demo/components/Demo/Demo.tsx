@@ -97,6 +97,7 @@ export const Demo = () => {
     <>
       <Flex height="100dvh" direction="column">
         <Header
+          networkId={network.id}
           onNewConnection={newConnection}
           onNewConnectionWithSignal={newConnectionWithSignal}
           onConfirmConnectionBySignal={confirmConnectionBySignal}

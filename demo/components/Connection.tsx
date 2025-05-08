@@ -1,25 +1,26 @@
-import styled from '@emotion/styled';
-import { CodeIcon, LinkBreak2Icon } from '@radix-ui/react-icons';
-import { Card, Flex, IconButton, ScrollArea, Tooltip } from '@radix-ui/themes';
+import { ChatBubbleIcon, ReaderIcon, TrashIcon } from '@radix-ui/react-icons';
+import { Box, Card, Flex, IconButton, ScrollArea, Tooltip } from '@radix-ui/themes';
 import { Details } from './Details';
+import { InputWithButton } from './InputWithButton';
 
-const StyledIconButton = styled(IconButton)`
-  position: absolute;
-  right: var(--space-4);
-  top: var(--space-4);
-`;
-
-const StyledScrollArea = styled(ScrollArea)`
-  background-color: var(--accent-3);
-  color: var(--accent-11);
-  padding: var(--space-2);
-  font-size: var(--font-size-2);
-  border-radius: var(--radius-2);
-  flex: 1;
-  height: 100px;
-  min-height: 100px;
-  box-sizing: border-box;
-`;
+const styles = {
+  container: {
+    resize: 'vertical',
+    overflow: 'auto',
+  },
+  scrollArea: {
+    backgroundColor: 'var(--accent-3)',
+    color: 'var(--accent-11)',
+    padding: 'var(--space-2)',
+    fontSize: 'var(--font-size-2)',
+    borderRadius: 'var(--radius-2)',
+    flex: 1,
+    boxSizing: 'border-box',
+  },
+  flex1: {
+    flex: 1,
+  },
+} as const satisfies Record<string, React.CSSProperties>;
 
 type ConnectionProps = {
   id: string;
@@ -35,8 +36,8 @@ type ConnectionProps = {
 export const Connection = (props: ConnectionProps) => {
   const {
     id,
-    senderId,
-    recipientId,
+    senderId = '-',
+    recipientId = '-',
     connectionState,
     signalingState,
     onClose,
@@ -53,47 +54,77 @@ export const Connection = (props: ConnectionProps) => {
 
   return (
     <Card size="2" variant="surface">
-      <Flex direction={{ initial: 'column', sm: 'row' }} gap="5" p="2">
-        <Details
-          items={[
-            { label: 'Connection Id', value: id },
-            { label: 'Sender Id', value: senderId || '-' },
-            { label: 'Recipient Id', value: recipientId || '-' },
-            { label: 'State', value: connectionState },
-            {
-              label: 'Signal',
-              value: (
-                <>
-                  {signalingState}
-                  {onShowSignalMessage ? (
-                    <Tooltip content="Show signal message">
+      <Flex
+        direction={{ initial: 'column', sm: 'row' }}
+        minHeight={{ initial: '320px', sm: '190px' }}
+        gap="5"
+        p="4"
+        m="-4"
+        style={styles.container}
+      >
+        <Box>
+          <Details
+            items={[
+              { label: 'Connection Id', value: id },
+              { label: 'Sender Id', value: senderId },
+              { label: 'Recipient Id', value: recipientId },
+              {
+                label: 'State',
+                value: (
+                  <>
+                    {connectionState}
+                    <Tooltip content="Close connection">
                       <IconButton
                         ml="2"
                         tabIndex={-1}
                         variant="ghost"
                         radius="full"
-                        onClick={showSignalMessage}
+                        onClick={close}
                       >
-                        <CodeIcon />
+                        <TrashIcon />
                       </IconButton>
                     </Tooltip>
-                  ) : null}
-                </>
-              ),
-            },
-          ]}
-        />
+                  </>
+                ),
+              },
+              {
+                label: 'Signal',
+                value: (
+                  <>
+                    {signalingState}
+                    {onShowSignalMessage && connectionState !== 'connected' ? (
+                      <Tooltip content="Show signal message">
+                        <IconButton
+                          ml="2"
+                          tabIndex={-1}
+                          variant="ghost"
+                          radius="full"
+                          onClick={showSignalMessage}
+                        >
+                          <ReaderIcon />
+                        </IconButton>
+                      </Tooltip>
+                    ) : null}
+                  </>
+                ),
+              },
+            ]}
+          />
+        </Box>
         {connectionState === 'connected' ? (
-          <StyledScrollArea type="always" scrollbars="vertical" mt={{ sm: '5' }}>
-            ...
-          </StyledScrollArea>
+          <Flex direction="column" gap="2" style={styles.flex1}>
+            <ScrollArea type="always" scrollbars="vertical" style={styles.scrollArea}>
+              ...
+            </ScrollArea>
+            <InputWithButton
+              onInput={() => {}}
+              placeholder="Enter message..."
+              buttonLabel="Send"
+              icon={<ChatBubbleIcon />}
+            />
+          </Flex>
         ) : null}
       </Flex>
-      <Tooltip content="Close connection">
-        <StyledIconButton variant="ghost" radius="full" ml="3" onClick={close}>
-          <LinkBreak2Icon />
-        </StyledIconButton>
-      </Tooltip>
     </Card>
   );
 };

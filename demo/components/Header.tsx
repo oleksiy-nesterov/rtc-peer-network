@@ -1,5 +1,6 @@
 import { SunIcon, MoonIcon } from '@radix-ui/react-icons';
 import {
+  Box,
   Button,
   DropdownMenu,
   Flex,
@@ -12,6 +13,7 @@ import {
 import { useThemeToggle } from '../providers/ThemeToggleProvider';
 
 type HeaderProps = {
+  networkId: string;
   onNewConnection: () => void;
   onNewConnectionWithSignal: () => void;
   onConfirmConnectionBySignal: () => void;
@@ -21,14 +23,18 @@ export const Header = (props: HeaderProps) => {
   const { accentColor } = useThemeContext();
   const { appearance, toggle } = useThemeToggle();
 
-  const { onNewConnection, onNewConnectionWithSignal, onConfirmConnectionBySignal } = props;
+  const { networkId, onNewConnection, onNewConnectionWithSignal, onConfirmConnectionBySignal } =
+    props;
 
   return (
     <>
       <Flex justify="between" align="center" p="5" gap="3">
-        <Heading as="h3" size="5" trim="both">
-          RTC Peer Network
-        </Heading>
+        <Box>
+          <Heading as="h3" size="5" trim="both">
+            RTC Peer Network
+          </Heading>
+          {networkId}
+        </Box>
         <Flex gap="3" align="center">
           <DropdownMenu.Root>
             <DropdownMenu.Trigger>
