@@ -5,6 +5,7 @@ npm-debug.log*
 
 node_modules
 dist
+.cache
 *.local
 
 # Editor directories and files

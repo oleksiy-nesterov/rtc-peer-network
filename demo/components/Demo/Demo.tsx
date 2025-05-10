@@ -2,7 +2,6 @@ import './styles.css';
 import { Flex, ScrollArea } from '@radix-ui/themes';
 import { useCallback, useState } from 'react';
 
-import { useRTCPeerNetwork } from '../../../src/rtcPeerNetworkProvider';
 import { useSpinnerOverlay } from '../../providers/SpinnerProvider';
 import { Alert, AlertProps } from '../Alert';
 import { Connection } from '../Connection';
@@ -11,6 +10,7 @@ import { Header } from '../Header';
 
 import { QrDialog, QrDialogProps } from '../QrDialog';
 import { TextAreaDialog, TextAreaDialogProps } from '../TextAreaDialog';
+import { useRTCPeerNetwork } from '@/rtcPeerNetworkProvider';
 
 export const Demo = () => {
   const { network } = useRTCPeerNetwork();
