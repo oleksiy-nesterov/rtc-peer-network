@@ -6,7 +6,6 @@
   "files": [],
   "references": [
     { "path": "./src" },
-    { "path": "./demo" }
   ],
-  "include": ["vite.config.ts"]
+  "include": ["vite.config.ts"],
 }

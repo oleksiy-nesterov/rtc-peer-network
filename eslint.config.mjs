@@ -39,4 +39,7 @@ export default defineConfig([
       ],
     },
   },
+  {
+    ignores: ["dist/*", "build/*"],
+  },
 ]);

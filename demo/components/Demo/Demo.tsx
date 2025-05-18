@@ -50,7 +50,7 @@ export const Demo = () => {
       setQrDialogProps({
         title: 'Signal message',
         description: 'Scan or copy the signal message on your device',
-        value: network.getSignalMessage(network.connections[network.connections.length - 1], true),
+        value: network.getSignalMessageStr(connection, true),
       });
       setIsQrDialog(true);
     },
@@ -59,13 +59,19 @@ export const Demo = () => {
 
   const applySignalMessage = useCallback(
     (signal: string) => {
-      network.dropMessageSource(signal, true);
+      network.dropMessageStr(signal, true);
     },
     [network],
   );
 
-  const sendMessage = (message: string) => {
-    // ...
+  const sendMessage = (id: string, message: string) => {
+    const connection = network.connections.find((c) => c.id === id);
+    if (!connection) return;
+    network.sendMessage(message, connection);
+  };
+
+  const sendBroadcastMessage = (message: string) => {
+    network.sendMessageToRecipients(message, network.recipients);
   };
 
   const newConnection = useCallback(async () => {
@@ -121,6 +127,7 @@ export const Demo = () => {
                   connectionState={connectionState}
                   signalingState={signalingState}
                   onClose={closeConnection}
+                  onSendMessage={sendMessage}
                   onShowSignalMessage={
                     connection.hasLocalDescriptionOffer || connection.hasLocalDescriptionAnswer
                       ? showSignalMessage
@@ -131,7 +138,7 @@ export const Demo = () => {
             })}
           </Flex>
         </ScrollArea>
-        {network.isLive ? <Footer onSendMessage={sendMessage} /> : null}
+        {network.isLive ? <Footer onSendMessage={sendBroadcastMessage} /> : null}
       </Flex>
 
       <TextAreaDialog

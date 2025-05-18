@@ -41,6 +41,8 @@ export const decompressFromBase64 = <T = never>(base64: string, dictionary?: str
   return JSON.parse(json);
 };
 
+export const removeTrickle = (sdp: string) => sdp.replace(/a=ice-options:trickle\s*\n/g, '');
+
 export const waitLocalDescription = async (peer: RTCPeerConnection): Promise<string> => {
   return new Promise((resolve) => {
     const oldHandler = peer.onicegatheringstatechange;
@@ -49,16 +51,16 @@ export const waitLocalDescription = async (peer: RTCPeerConnection): Promise<str
         oldHandler.apply(peer, args);
       }
       if (peer.iceGatheringState === 'complete') {
-        resolve(peer.localDescription?.sdp || '');
         peer.onicegatheringstatechange = oldHandler;
+        resolve(removeTrickle(peer.localDescription?.sdp || ''));
       }
     };
 
     // fallback
     setTimeout(() => {
       if (peer.iceGatheringState !== 'complete') {
-        resolve(peer.localDescription?.sdp || '');
         peer.onicegatheringstatechange = oldHandler;
+        resolve(removeTrickle(peer.localDescription?.sdp || ''));
       }
     }, CANDIDATES_FALLBACK_TIMEOUT);
   });

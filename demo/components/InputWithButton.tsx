@@ -24,14 +24,14 @@ export const InputWithButton = (props: InputWithButtonProps) => {
     ...restProps
   } = props;
 
-  const [currentValue, setCurrentValue] = useState(value);
+  const [currentValue, setCurrentValue] = useState(value || '');
 
   const change = (e: ChangeEvent<HTMLInputElement>) => {
     setCurrentValue(e.target.value);
   };
 
   const input = () => {
-    onInput(currentValue || '');
+    onInput(currentValue);
     if (autoClear) {
       setCurrentValue('');
     }

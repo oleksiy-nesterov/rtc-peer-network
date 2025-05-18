@@ -4,27 +4,41 @@ export type RTCPeerNetworkConfig = {
   iceServers?: RTCIceServer[];
 };
 
-export type RTCPeerMessage = {
+export type RTCPeerMessage<T = unknown> = {
   from: string;
   to: string;
-  data?: Record<string, unknown>;
-  payload?: unknown;
+  data?: RTCPeerOfferMessageData | RTCPeerAnswerMessageData | RTCPeerRecipientsMessageData;
+  payload?: T;
 };
 
+export type RTCPeerOfferMessageData = { offer: string };
 export type RTCPeerOfferMessage = RTCPeerMessage & {
-  data: { offer: string };
+  data: RTCPeerOfferMessageData;
 };
 
+export type RTCPeerAnswerMessageData = { answer: string; offerHash: string };
 export type RTCPeerAnswerMessage = RTCPeerMessage & {
-  data: { answer: string; offerHash: string };
+  data: RTCPeerAnswerMessageData;
 };
 
+export type RTCPeerRecipientsMessageData = { recipients: string[] };
 export type RTCPeerRecipientsMessage = RTCPeerMessage & {
-  data: { recipients: string[] };
+  data: RTCPeerRecipientsMessageData;
+};
+
+export const isPartialRTCPeerMessage = (message: unknown): message is Partial<RTCPeerMessage> => {
+  return (
+    message !== null &&
+    typeof message === 'object' &&
+    (message.hasOwnProperty('to') ||
+      message.hasOwnProperty('from') ||
+      message.hasOwnProperty('data') ||
+      message.hasOwnProperty('payload'))
+  );
 };
 
 export const isOfferRTCPeerMessage = (message: RTCPeerMessage): message is RTCPeerOfferMessage => {
-  return typeof message.data === 'object' && typeof message.data.offer === 'string';
+  return typeof message.data === 'object' && message.data.hasOwnProperty('offer');
 };
 
 export const isAnswerRTCPeerMessage = (
@@ -32,8 +46,8 @@ export const isAnswerRTCPeerMessage = (
 ): message is RTCPeerAnswerMessage => {
   return (
     typeof message.data === 'object' &&
-    typeof message.data.answer === 'string' &&
-    typeof message.data.offerHash === 'string'
+    message.data.hasOwnProperty('answer') &&
+    message.data.hasOwnProperty('offerHash')
   );
 };
 
@@ -42,8 +56,8 @@ export const isRecipientsRTCPeerMessage = (
 ): message is RTCPeerRecipientsMessage => {
   return (
     typeof message.data === 'object' &&
-    Array.isArray(message.data.recipients) &&
-    message.data.recipients.every((item) => typeof item === 'string')
+    message.data.hasOwnProperty('recipients') &&
+    Array.isArray((message.data as RTCPeerRecipientsMessageData).recipients)
   );
 };
 
@@ -55,13 +69,17 @@ export enum RTCPeerNetworkEventType {
   CONNECTION_CREATED_BY_REMOTE_OFFER = 'connection-created-by-remote-offer',
   CONNECTION_APPLIED_REMOTE_ANSWER = 'connection-applied-remote-answer',
   CONNECTION_MESSAGE = 'connection-message',
+  CONNECTION_MESSAGE_WITH_PAYLOAD = 'connection-message-with-payload',
   CHANNEL_OPENED = 'channel-opened',
   CHANNEL_CLOSED = 'channel-closed',
 }
 
-export type RTCPeerNetworkEvent = {
+export type RTCPeerNetworkConnectionEventDetail = {
   type: RTCPeerNetworkEventType;
-  id: string;
+  connectionId: string;
+  eventDate: string;
   recipientId?: string;
   message?: RTCPeerMessage;
 };
+
+export type RTCPeerNetworkConnectionEvent = CustomEvent<RTCPeerNetworkConnectionEventDetail>;

@@ -1,7 +1,8 @@
 import { ChatBubbleIcon, ReaderIcon, TrashIcon } from '@radix-ui/react-icons';
-import { Box, Card, Flex, IconButton, ScrollArea, Tooltip } from '@radix-ui/themes';
+import { Box, Card, Flex, IconButton, ScrollArea, Tooltip, Text } from '@radix-ui/themes';
 import { Details } from './Details';
 import { InputWithButton } from './InputWithButton';
+import { useRTCPeerNetworkMessageHistory } from '@/rtcPeerNetworkProvider';
 
 const styles = {
   container: {
@@ -11,7 +12,6 @@ const styles = {
   scrollArea: {
     backgroundColor: 'var(--accent-3)',
     color: 'var(--accent-11)',
-    padding: 'var(--space-2)',
     fontSize: 'var(--font-size-2)',
     borderRadius: 'var(--radius-2)',
     flex: 1,
@@ -31,6 +31,7 @@ type ConnectionProps = {
   localDescriptionHash?: string;
   onClose: (id: string) => void;
   onShowSignalMessage?: (id: string) => void;
+  onSendMessage?: (id: string, value: string) => void;
 };
 
 export const Connection = (props: ConnectionProps) => {
@@ -42,7 +43,10 @@ export const Connection = (props: ConnectionProps) => {
     signalingState,
     onClose,
     onShowSignalMessage,
+    onSendMessage,
   } = props;
+
+  const messageHistory = useRTCPeerNetworkMessageHistory(id);
 
   const close = () => {
     onClose(id);
@@ -50,6 +54,10 @@ export const Connection = (props: ConnectionProps) => {
 
   const showSignalMessage = () => {
     onShowSignalMessage?.(id);
+  };
+
+  const sendMessage = (value: string) => {
+    onSendMessage?.(id, value);
   };
 
   return (
@@ -114,14 +122,25 @@ export const Connection = (props: ConnectionProps) => {
         {connectionState === 'connected' ? (
           <Flex direction="column" gap="2" style={styles.flex1}>
             <ScrollArea type="always" scrollbars="vertical" style={styles.scrollArea}>
-              ...
+              {messageHistory
+                .slice()
+                .reverse()
+                .map((event) => (
+                  <Text key={`${event.eventDate}-${event.type}-${id}`} size="1" as="div">
+                    <code>
+                      {event.eventDate} {JSON.stringify(event.message?.payload)}
+                    </code>
+                  </Text>
+                ))}
             </ScrollArea>
-            <InputWithButton
-              onInput={() => {}}
-              placeholder="Enter message..."
-              buttonLabel="Send"
-              icon={<ChatBubbleIcon />}
-            />
+            {onSendMessage && (
+              <InputWithButton
+                onInput={sendMessage}
+                placeholder="Enter message..."
+                buttonLabel="Send"
+                icon={<ChatBubbleIcon />}
+              />
+            )}
           </Flex>
         ) : null}
       </Flex>
