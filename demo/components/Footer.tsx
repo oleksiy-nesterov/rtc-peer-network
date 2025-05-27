@@ -1,13 +1,15 @@
 import { EnvelopeClosedIcon } from '@radix-ui/react-icons';
 import { Separator, useThemeContext } from '@radix-ui/themes';
+import React from 'react';
 import { InputWithButton } from './InputWithButton';
 
 type FooterProps = {
   onSendMessage: (message: string) => void;
+  children?: React.ReactNode;
 };
 
 export const Footer = (props: FooterProps) => {
-  const { onSendMessage } = props;
+  const { onSendMessage, children } = props;
   const { accentColor } = useThemeContext();
 
   return (
@@ -20,7 +22,9 @@ export const Footer = (props: FooterProps) => {
         icon={<EnvelopeClosedIcon />}
         p="5"
         gap="3"
-      />
+      >
+        {children}
+      </InputWithButton>
     </>
   );
 };

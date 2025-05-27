@@ -1,7 +1,10 @@
 import { ChatBubbleIcon, ReaderIcon, TrashIcon } from '@radix-ui/react-icons';
 import { Box, Card, Flex, IconButton, ScrollArea, Tooltip, Text } from '@radix-ui/themes';
+import React from 'react';
 import { Details } from './Details';
+import { FileButton } from './FileButton';
 import { InputWithButton } from './InputWithButton';
+import { isFileRtcMessage, RtcFileMessageData } from '@/rtcNetwork.types';
 import { useRtcNetworkMessageHistory } from '@/rtcNetworkProvider';
 
 const styles = {
@@ -32,6 +35,7 @@ type ConnectionProps = {
   onClose: (id: string) => void;
   onShowSignalMessage?: (id: string) => void;
   onSendMessage?: (id: string, value: string) => void;
+  onSendFile?: (id: string, file: File) => void;
 };
 
 export const Connection = (props: ConnectionProps) => {
@@ -44,6 +48,7 @@ export const Connection = (props: ConnectionProps) => {
     onClose,
     onShowSignalMessage,
     onSendMessage,
+    onSendFile,
   } = props;
 
   const messageHistory = useRtcNetworkMessageHistory(id);
@@ -58,6 +63,10 @@ export const Connection = (props: ConnectionProps) => {
 
   const sendMessage = (value: string) => {
     onSendMessage?.(id, value);
+  };
+
+  const sendFile = (file: File) => {
+    onSendFile?.(id, file);
   };
 
   return (
@@ -129,6 +138,11 @@ export const Connection = (props: ConnectionProps) => {
                   <Text key={`${event.eventDate}-${event.type}-${id}`} size="1" as="div">
                     <code>
                       {event.eventDate} {JSON.stringify(event.message?.payload)}
+                      {event.message &&
+                      isFileRtcMessage(event.message) &&
+                      event.message.data.fileBlobUrl ? (
+                        <img src={event.message.data.fileBlobUrl} width="150" />
+                      ) : null}
                     </code>
                   </Text>
                 ))}
@@ -139,7 +153,9 @@ export const Connection = (props: ConnectionProps) => {
                 placeholder="Enter message..."
                 buttonLabel="Send"
                 icon={<ChatBubbleIcon />}
-              />
+              >
+                {onSendFile && <FileButton onFile={sendFile} accept=".png,.jpg" />}
+              </InputWithButton>
             )}
           </Flex>
         ) : null}

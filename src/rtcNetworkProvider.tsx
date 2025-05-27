@@ -35,7 +35,9 @@ export const RtcNetworkProvider = ({ children, config }: RtcNetworkProviderProps
       RtcNetworkEventType.CHANNEL_CLOSED,
     ].forEach((event) => network.on(event, update, { signal: controller.signal }));
 
-    return controller.abort;
+    return () => {
+      controller.abort();
+    };
   }, [network, config]);
 
   return <RtcNetworkContext.Provider value={context}>{children}</RtcNetworkContext.Provider>;
@@ -52,6 +54,7 @@ export const useRtcNetworkMessageHistory = (connectionId?: string, historyLength
   const [eventHistory, setEventHistory] = useState<RtcNetworkConnectionEventDetail[]>([]);
 
   useEffect(() => {
+    const controller = new AbortController();
     const omMessage = (event: RtcNetworkConnectionEvent) => {
       if (!event.detail) {
         return;
@@ -64,9 +67,13 @@ export const useRtcNetworkMessageHistory = (connectionId?: string, historyLength
       });
     };
 
-    network.on(RtcNetworkEventType.CONNECTION_MESSAGE, omMessage);
+    [
+      RtcNetworkEventType.CONNECTION_MESSAGE_WITH_FILE,
+      RtcNetworkEventType.CONNECTION_MESSAGE_WITH_PAYLOAD,
+    ].forEach((event) => network.on(event, omMessage, { signal: controller.signal }));
+
     return () => {
-      network.off(RtcNetworkEventType.CONNECTION_MESSAGE, omMessage);
+      controller.abort();
     };
   }, [connectionId, historyLength, network]);
 

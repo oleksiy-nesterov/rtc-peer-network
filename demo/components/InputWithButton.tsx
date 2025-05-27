@@ -1,6 +1,6 @@
 import { Button, Flex, FlexProps, TextField } from '@radix-ui/themes';
 import { Form } from 'radix-ui';
-import { ChangeEvent, useState } from 'react';
+import React, { ChangeEvent, useState } from 'react';
 
 type InputWithButtonProps = Omit<FlexProps, 'onInput'> & {
   value?: string;
@@ -10,6 +10,7 @@ type InputWithButtonProps = Omit<FlexProps, 'onInput'> & {
   autoClear?: boolean;
   icon?: React.ReactNode;
   onInput: (value: string) => void;
+  children?: React.ReactNode;
 };
 
 export const InputWithButton = (props: InputWithButtonProps) => {
@@ -21,6 +22,7 @@ export const InputWithButton = (props: InputWithButtonProps) => {
     autoClear = true,
     icon,
     onInput,
+    children,
     ...restProps
   } = props;
 
@@ -53,6 +55,7 @@ export const InputWithButton = (props: InputWithButtonProps) => {
         <Button onClick={input} disabled={!currentValue}>
           {buttonLabel}
         </Button>
+        {children}
       </Flex>
     </Form.Root>
   );

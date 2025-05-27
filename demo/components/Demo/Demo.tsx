@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { useSpinnerOverlay } from '../../providers/SpinnerProvider';
 import { Alert, AlertProps } from '../Alert';
 import { Connection } from '../Connection';
+import { FileButton } from '../FileButton';
 import { Footer } from '../Footer';
 import { Header } from '../Header';
 
@@ -70,8 +71,18 @@ export const Demo = () => {
     network.sendMessage(message, connection);
   };
 
+  const sendFile = (id: string, file: File) => {
+    const connection = network.connections.find((c) => c.id === id);
+    if (!connection) return;
+    network.sendFile(file, connection);
+  };
+
   const sendBroadcastMessage = (message: string) => {
     network.sendMessageToRecipients(message, network.recipients);
+  };
+
+  const sendBroadcastFile = (file: File) => {
+    network.sendFileToRecipients(file, network.recipients);
   };
 
   const newConnection = useCallback(async () => {
@@ -128,6 +139,7 @@ export const Demo = () => {
                   signalingState={signalingState}
                   onClose={closeConnection}
                   onSendMessage={sendMessage}
+                  onSendFile={sendFile}
                   onShowSignalMessage={
                     connection.hasLocalDescriptionOffer || connection.hasLocalDescriptionAnswer
                       ? showSignalMessage
@@ -138,7 +150,11 @@ export const Demo = () => {
             })}
           </Flex>
         </ScrollArea>
-        {network.isLive ? <Footer onSendMessage={sendBroadcastMessage} /> : null}
+        {network.isLive ? (
+          <Footer onSendMessage={sendBroadcastMessage}>
+            <FileButton onFile={sendBroadcastFile} accept=".png,.jpg" />
+          </Footer>
+        ) : null}
       </Flex>
 
       <TextAreaDialog

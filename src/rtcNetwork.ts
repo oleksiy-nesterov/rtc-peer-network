@@ -376,7 +376,7 @@ export class RtcNetwork extends RtcEventListener {
     });
   }
 
-  sendFile(connection: RtcConnection, file: File) {
+  sendFile(file: File, connection: RtcConnection) {
     let offset = 0;
     const chunkSize = 16 * 1024; // 16KB
     const reader = new FileReader();
@@ -420,5 +420,14 @@ export class RtcNetwork extends RtcEventListener {
       };
       chunkReader.readAsArrayBuffer(slice);
     };
+  }
+
+  sendFileToRecipients(file: File, recipientIds: string[]) {
+    this.connections.forEach((c) => {
+      if (!c.recipientId || !recipientIds.includes(c.recipientId)) {
+        return;
+      }
+      this.sendFile(file, c);
+    });
   }
 }
