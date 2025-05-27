@@ -141,27 +141,19 @@ export class RtcNetwork extends RtcEventListener {
 
   getConnectionById(id: string) {
     const c = this.connections.find((c) => c.id === id);
-    if (!c) {
-      return null;
-    }
-    return c;
+    return c || null;
   }
 
   getConnectionByRecipientId(id: string): RtcConnection | null {
     const c = this.connections.find((c) => c.recipientId && c.recipientId === id);
-    if (!c) {
-      return null;
-    }
-    return c;
+    return c || null;
   }
 
   closeConnection(c: RtcConnection) {
     this.emit(c, {
       type: RtcNetworkEventType.CONNECTION_CLOSED,
     });
-    if (c.peer.connectionState !== 'closed') {
-      c.peer.close();
-    }
+    c.destroy();
     this.connections = this.connections.filter((connection) => connection.id !== c.id);
   }
 

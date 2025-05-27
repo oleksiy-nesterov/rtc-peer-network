@@ -1,5 +1,11 @@
 import { RtcMessage } from './rtcNetwork.types';
-import { fnv1aHash, generateId, removeTrickle } from './rtcNetwork.utils';
+import {
+  cleanupDataChannel,
+  cleanupPeerConnection,
+  fnv1aHash,
+  generateId,
+  removeTrickle,
+} from './rtcNetwork.utils';
 
 class RtcConnection {
   id: string;
@@ -20,6 +26,21 @@ class RtcConnection {
       return;
     }
     this.channel.send(JSON.stringify(message));
+  }
+
+  destroy() {
+    if (this.channel) {
+      if (this.channel.readyState !== 'closed') {
+        this.channel.close();
+      }
+      cleanupDataChannel(this.channel);
+      this.channel = undefined;
+    }
+
+    if (this.peer.connectionState !== 'closed') {
+      this.peer.close();
+    }
+    cleanupPeerConnection(this.peer);
   }
 
   get hasLocalDescriptionOffer() {

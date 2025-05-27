@@ -128,3 +128,55 @@ export const waitLocalDescription = async (peer: RTCPeerConnection): Promise<str
     }, CANDIDATES_FALLBACK_TIMEOUT);
   });
 };
+
+export const cleanupPeerConnection = (peer: RTCPeerConnection | null) => {
+  if (!peer) return;
+
+  try {
+    if (peer.connectionState !== 'closed') {
+      peer.close();
+    }
+
+    peer.ondatachannel = null;
+    peer.ontrack = null;
+    peer.onconnectionstatechange = null;
+    peer.oniceconnectionstatechange = null;
+    peer.onicegatheringstatechange = null;
+    peer.onsignalingstatechange = null;
+    peer.onnegotiationneeded = null;
+    peer.onicecandidate = null;
+
+    if ('getTransceivers' in peer) {
+      peer.getTransceivers().forEach((transceiver) => {
+        try {
+          transceiver.stop?.();
+        } catch {}
+      });
+    }
+
+    peer.getSenders?.().forEach((sender) => {
+      try {
+        sender.track?.stop();
+      } catch {}
+    });
+  } catch (err) {
+    console.warn('Failed to cleanup peer connection:', err);
+  }
+};
+
+export const cleanupDataChannel = (channel: RTCDataChannel | null) => {
+  if (!channel) return;
+
+  try {
+    if (channel.readyState !== 'closed') {
+      channel.close();
+    }
+
+    channel.onopen = null;
+    channel.onclose = null;
+    channel.onerror = null;
+    channel.onmessage = null;
+  } catch (err) {
+    console.warn('Failed to cleanup data channel:', err);
+  }
+};
