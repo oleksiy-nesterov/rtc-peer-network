@@ -10,10 +10,10 @@ import { Header } from '../Header';
 
 import { QrDialog, QrDialogProps } from '../QrDialog';
 import { TextAreaDialog, TextAreaDialogProps } from '../TextAreaDialog';
-import { useRTCPeerNetwork } from '@/rtcPeerNetworkProvider';
+import { useRtcNetwork } from '@/rtcNetworkProvider';
 
 export const Demo = () => {
-  const { network } = useRTCPeerNetwork();
+  const { network } = useRtcNetwork();
   const { showSpinner, hideSpinner } = useSpinnerOverlay();
 
   const [isAlert, setIsAlert] = useState(false);

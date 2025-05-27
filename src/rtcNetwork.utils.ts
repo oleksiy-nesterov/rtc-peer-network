@@ -1,5 +1,48 @@
 import { deflateSync, strToU8, inflateSync, strFromU8 } from 'fflate';
-import { CANDIDATES_FALLBACK_TIMEOUT } from './rtcPeerNetwork.constants';
+import { CANDIDATES_FALLBACK_TIMEOUT, COMPRESS_SIGNAL_DICTIONARY_v1 } from './rtcNetwork.constants';
+import { RtcMessage } from './rtcNetwork.types';
+
+export const generateName = (() => {
+  let lastTimestamp = 0;
+  let counter = 0;
+
+  // prettier-ignore
+  const dict = {
+    vowels: [ 'a', 'e', 'i', 'o', 'u', 'ae', 'ia', 'ou', 'ei', 'ui'],
+    consonants: [ 'b', 'c', 'd', 'f', 'g', 'h', 'j', 'k', 'l', 'm', 'n', 'p', 'qu', 'r', 's', 't', 'v', 'w', 'z', 'th', 'dr', 'gl', 'kr', 'sh', 'zv', 'tr'],
+    suffixes: [ 'ar', 'eth', 'ion', 'iel', 'or', 'an', 'ir', 'us', 'yn', 'el', 'is', 'orim', 'indra', 'aris', 'vala', 'eris', 'anor', 'mir', 'thel', 'undra'],
+  }
+
+  const capitalize = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
+  const getRandom = <T>(arr: T[]) => arr[Math.floor(Math.random() * arr.length)];
+
+  return (): string => {
+    const now = Date.now();
+
+    if (now === lastTimestamp) {
+      counter++;
+    } else {
+      lastTimestamp = now;
+      counter = 0;
+    }
+
+    let name =
+      capitalize(getRandom(dict.consonants)) +
+      getRandom(dict.vowels) +
+      getRandom(dict.consonants) +
+      getRandom(dict.vowels);
+
+    const suffixIndex = (now + counter) % dict.suffixes.length;
+    name += dict.suffixes[suffixIndex];
+
+    // If several calls in one millisecond - add 1 more warehouse
+    if (counter > 0) {
+      name += getRandom(dict.consonants) + getRandom(dict.vowels);
+    }
+
+    return name;
+  };
+})();
 
 export const generateId = (): string => {
   return Math.random().toString(36).substr(2, 9);
@@ -41,7 +84,27 @@ export const decompressFromBase64 = <T = never>(base64: string, dictionary?: str
   return JSON.parse(json);
 };
 
-export const removeTrickle = (sdp: string) => sdp.replace(/a=ice-options:trickle\s*\n/g, '');
+export const compressMessage = (message: Partial<RtcMessage> | null, compress = false): string => {
+  if (!message) return '';
+  try {
+    const str = JSON.stringify(message);
+    return compress ? compressToBase64(str, COMPRESS_SIGNAL_DICTIONARY_v1) : str;
+  } catch (_error) {
+    return '';
+  }
+};
+
+export const decompressMessage = (data: string, compress = false): RtcMessage | null => {
+  try {
+    return compress
+      ? decompressFromBase64(data.trim(), COMPRESS_SIGNAL_DICTIONARY_v1)
+      : JSON.parse(data);
+  } catch (_error) {
+    return null;
+  }
+};
+
+export const removeTrickle = (sdp: string) => sdp.replace(/a=ice-options:trickle\s*\r?\n/g, '');
 
 export const waitLocalDescription = async (peer: RTCPeerConnection): Promise<string> => {
   return new Promise((resolve) => {

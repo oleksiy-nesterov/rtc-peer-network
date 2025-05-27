@@ -2,7 +2,7 @@ import { ChatBubbleIcon, ReaderIcon, TrashIcon } from '@radix-ui/react-icons';
 import { Box, Card, Flex, IconButton, ScrollArea, Tooltip, Text } from '@radix-ui/themes';
 import { Details } from './Details';
 import { InputWithButton } from './InputWithButton';
-import { useRTCPeerNetworkMessageHistory } from '@/rtcPeerNetworkProvider';
+import { useRtcNetworkMessageHistory } from '@/rtcNetworkProvider';
 
 const styles = {
   container: {
@@ -46,7 +46,7 @@ export const Connection = (props: ConnectionProps) => {
     onSendMessage,
   } = props;
 
-  const messageHistory = useRTCPeerNetworkMessageHistory(id);
+  const messageHistory = useRtcNetworkMessageHistory(id);
 
   const close = () => {
     onClose(id);
@@ -74,8 +74,8 @@ export const Connection = (props: ConnectionProps) => {
           <Details
             items={[
               { label: 'Connection Id', value: id },
-              { label: 'Sender Id', value: senderId },
-              { label: 'Recipient Id', value: recipientId },
+              { label: 'Sender', value: senderId },
+              { label: 'Recipient', value: recipientId },
               {
                 label: 'State',
                 value: (
