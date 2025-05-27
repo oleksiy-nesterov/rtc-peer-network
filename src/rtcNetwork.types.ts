@@ -7,7 +7,7 @@ export type RtcNetworkConfig = {
 export type RtcMessage<T = unknown> = {
   from: string;
   to: string;
-  data?: RtcOfferMessageData | RtcAnswerMessageData | RtcRecipientsMessageData;
+  data?: RtcOfferMessageData | RtcAnswerMessageData | RtcRecipientsMessageData | RtcFileMessage;
   payload?: T;
 };
 
@@ -24,6 +24,19 @@ export type RtcAnswerMessage = RtcMessage & {
 export type RtcRecipientsMessageData = { recipients: string[] };
 export type RtcRecipientsMessage = RtcMessage & {
   data: RtcRecipientsMessageData;
+};
+
+export type RtcFileMessageData = {
+  fileName: string;
+  fileSize: number;
+  fileType: string;
+  fileHash: string;
+  fileChunk: ArrayBuffer;
+  fileChunkOffset: number;
+  fileBlobUrl?: string;
+};
+export type RtcFileMessage = RtcMessage & {
+  data: RtcFileMessageData;
 };
 
 export const isPartialRtcMessage = (message: unknown): message is Partial<RtcMessage> => {
@@ -54,5 +67,17 @@ export const isRecipientsRtcMessage = (message: RtcMessage): message is RtcRecip
     typeof message.data === 'object' &&
     message.data.hasOwnProperty('recipients') &&
     Array.isArray((message.data as RtcRecipientsMessageData).recipients)
+  );
+};
+
+export const isFileRtcMessage = (message: RtcMessage): message is RtcFileMessage => {
+  return (
+    typeof message.data === 'object' &&
+    message.data.hasOwnProperty('fileName') &&
+    message.data.hasOwnProperty('fileSize') &&
+    message.data.hasOwnProperty('fileType') &&
+    message.data.hasOwnProperty('fileHash') &&
+    message.data.hasOwnProperty('fileChunk') &&
+    message.data.hasOwnProperty('fileChunkOffset')
   );
 };

@@ -44,6 +44,7 @@
     "vite": "^6.3.2"
   },
   "dependencies": {
+    "cbor-x": "^1.6.0",
     "fflate": "^0.8.2"
   }
 }

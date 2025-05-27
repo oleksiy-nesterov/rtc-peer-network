@@ -10,6 +10,7 @@ export enum RtcNetworkEventType {
   CONNECTION_APPLIED_REMOTE_ANSWER = 'connection-applied-remote-answer',
   CONNECTION_MESSAGE = 'connection-message',
   CONNECTION_MESSAGE_WITH_PAYLOAD = 'connection-message-with-payload',
+  CONNECTION_MESSAGE_WITH_FILE = 'connection-message-with-file',
   CHANNEL_OPENED = 'channel-opened',
   CHANNEL_CLOSED = 'channel-closed',
 }

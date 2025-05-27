@@ -1,3 +1,4 @@
+import { encode } from 'cbor-x';
 import { RtcMessage } from './rtcNetwork.types';
 import {
   cleanupDataChannel,
@@ -21,11 +22,15 @@ class RtcConnection {
     this.updatedAt = new Date().toISOString();
   }
 
-  send(message: Partial<RtcMessage>) {
+  send(message: Partial<RtcMessage>, sendAsArrayBuffer = false) {
     if (this.channel?.readyState !== 'open' || !this.recipientId) {
       return;
     }
-    this.channel.send(JSON.stringify(message));
+    if (sendAsArrayBuffer) {
+      this.channel.send(encode(message));
+    } else {
+      this.channel.send(JSON.stringify(message));
+    }
   }
 
   destroy() {
