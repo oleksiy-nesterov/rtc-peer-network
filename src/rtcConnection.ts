@@ -5,7 +5,7 @@ import {
   cleanupPeerConnection,
   fnv1aHash,
   generateId,
-  removeTrickle,
+  cleanSdp,
 } from './rtcNetwork.utils';
 
 class RtcConnection {
@@ -22,15 +22,11 @@ class RtcConnection {
     this.updatedAt = new Date().toISOString();
   }
 
-  send(message: Partial<RtcMessage>, sendAsArrayBuffer = false) {
+  send(message: Partial<RtcMessage>) {
     if (this.channel?.readyState !== 'open' || !this.recipientId) {
       return;
     }
-    if (sendAsArrayBuffer) {
-      this.channel.send(encode(message));
-    } else {
-      this.channel.send(JSON.stringify(message));
-    }
+    this.channel.send(encode(message));
   }
 
   destroy() {
@@ -58,13 +54,13 @@ class RtcConnection {
 
   get localDescriptionHash() {
     return this.peer.localDescription?.sdp
-      ? fnv1aHash(removeTrickle(this.peer.localDescription.sdp))
+      ? fnv1aHash(cleanSdp(this.peer.localDescription.sdp))
       : '';
   }
 
   get remoteDescriptionHash() {
     return this.peer.remoteDescription?.sdp
-      ? fnv1aHash(removeTrickle(this.peer.remoteDescription.sdp))
+      ? fnv1aHash(cleanSdp(this.peer.remoteDescription.sdp))
       : '';
   }
 

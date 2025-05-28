@@ -1,6 +1,7 @@
 import { decode } from 'cbor-x';
 import RtcConnection from './rtcConnection';
 import RtcEventListener, { RtcNetworkEventType } from './rtcEventListener';
+import { DEFAULT_STUN, FILE_TRANSFER_TIMEOUT } from './rtcNetwork.constants';
 import {
   isAnswerRtcMessage,
   isFileRtcMessage,
@@ -8,6 +9,7 @@ import {
   isPartialRtcMessage,
   isRecipientsRtcMessage,
   RtcAnswerMessage,
+  RtcFileTransfer,
   RtcMessage,
   RtcNetworkConfig,
   RtcOfferMessage,
@@ -17,7 +19,7 @@ import {
   decompressMessage,
   fnv1aHash,
   generateName,
-  removeTrickle,
+  cleanSdp,
   waitLocalDescription,
 } from './rtcNetwork.utils';
 
@@ -25,14 +27,17 @@ export class RtcNetwork extends RtcEventListener {
   id: string;
   channelId: string;
   connections: RtcConnection[] = [];
-  fileTransfers: Record<string, { size: number; buffers: ArrayBuffer[] }> = {};
+  fileTransfers: Record<string, RtcFileTransfer> = {};
   private readonly iceServers?: RTCIceServer[];
 
   constructor(config: RtcNetworkConfig = {}) {
     super();
     this.id = config.id || generateName();
     this.channelId = config.channelId || 'dataChannel';
-    this.iceServers = config.iceServers;
+    this.iceServers = [
+      { urls: DEFAULT_STUN },
+      ...(config.iceServers || []).filter((v) => v.urls !== DEFAULT_STUN),
+    ];
   }
 
   get isLive() {
@@ -55,14 +60,14 @@ export class RtcNetwork extends RtcEventListener {
 
     if (message.to && message.to !== this.id) {
       // forward message to recipient
-      this.sendMessageToRecipients(message, [message.to], isFileRtcMessage(message));
+      this.sendMessageToRecipients(message, [message.to]);
       return;
     }
     if (isOfferRtcMessage(message)) {
       if (this.getConnectionByRecipientId(message.from)) {
         return;
       }
-      this.createConnectionByRemoteOffer(message.from, message.data.offer).then((newConnection) => {
+      this.createConnectionByRemoteOffer(message.from, message.meta.offer).then((newConnection) => {
         // forward back Answer by origin connection
         if (!newConnection || !connections[0]) {
           return;
@@ -79,11 +84,11 @@ export class RtcNetwork extends RtcEventListener {
       return;
     }
     if (isAnswerRtcMessage(message)) {
-      this.applyRemoteAnswer(message.from, message.data.offerHash, message.data.answer);
+      this.applyRemoteAnswer(message.from, message.meta.offerHash, message.meta.answer);
       return;
     }
     if (isRecipientsRtcMessage(message)) {
-      message.data.recipients.forEach((recipientId) => {
+      message.meta.recipients.forEach((recipientId) => {
         if (this.getConnectionByRecipientId(recipientId) || !connections[0]) {
           return;
         }
@@ -106,23 +111,44 @@ export class RtcNetwork extends RtcEventListener {
       return;
     }
     if (isFileRtcMessage(message)) {
-      const key = `${message.from}-${message.data.fileHash}-${message.data.fileName}`;
-      if (message.data.fileChunkOffset === 0) {
-        this.fileTransfers[key] = { size: 0, buffers: [] };
+      const { fileChunkOffset, fileChunk, fileHash, fileName, fileSize, fileType } = message.meta;
+      const key = `${message.from}-${fileHash}-${fileName}-${connections.map((c) => c.id).join('-')}`;
+
+      if (fileChunkOffset === 0 && !this.fileTransfers[key]) {
+        this.fileTransfers[key] = {
+          size: 0,
+          buffers: [],
+          timeoutId: setTimeout(() => {
+            delete this.fileTransfers[key];
+            // emit timeout event ...
+          }, FILE_TRANSFER_TIMEOUT),
+        };
       }
 
-      this.fileTransfers[key].buffers.push(message.data.fileChunk);
-      this.fileTransfers[key].size += message.data.fileChunk.byteLength;
+      const transfer = this.fileTransfers[key];
 
-      if (this.fileTransfers[key].size >= message.data.fileSize) {
-        const blob = new Blob(this.fileTransfers[key].buffers);
-        message.data.fileBlobUrl = URL.createObjectURL(blob);
-        // URL.revokeObjectURL(url);
-        // file message
+      if (!transfer) {
+        return;
+      }
+
+      transfer.buffers.push(fileChunk);
+      transfer.size += fileChunk.byteLength;
+
+      if (transfer.size >= fileSize) {
+        const fileMessage = {
+          from: message.from,
+          to: message.to,
+          data: new File([new Blob(transfer.buffers)], fileName, {
+            type: fileType,
+            lastModified: Date.now(),
+          }),
+        };
+        clearTimeout(transfer.timeoutId);
+        delete this.fileTransfers[key];
         connections.forEach((c) => {
           this.emit(c, {
-            type: RtcNetworkEventType.CONNECTION_MESSAGE_WITH_FILE,
-            message,
+            type: RtcNetworkEventType.CONNECTION_MESSAGE_WITH_DATA,
+            message: fileMessage,
           });
         });
       }
@@ -131,7 +157,7 @@ export class RtcNetwork extends RtcEventListener {
     // custom message
     connections.forEach((c) => {
       this.emit(c, {
-        type: RtcNetworkEventType.CONNECTION_MESSAGE_WITH_PAYLOAD,
+        type: RtcNetworkEventType.CONNECTION_MESSAGE_WITH_DATA,
         message: message,
       });
     });
@@ -141,13 +167,9 @@ export class RtcNetwork extends RtcEventListener {
     if (!c.channel) {
       c.channel = c.peer.createDataChannel(this.channelId);
     }
+    c.channel.binaryType = 'arraybuffer';
     c.channel.onmessage = (event) => {
-      let message: RtcMessage | null = null;
-      if (typeof event.data === 'string') {
-        message = decompressMessage(event.data);
-      } else if (event.data instanceof ArrayBuffer) {
-        message = decode(new Uint8Array(event.data));
-      }
+      const message = decode(new Uint8Array(event.data));
       if (message) {
         this.onMessage(message, c);
       }
@@ -221,7 +243,7 @@ export class RtcNetwork extends RtcEventListener {
           console.log('shared recipients', recipients);
           this.sendMessage(
             {
-              data: { recipients },
+              meta: { recipients },
             },
             c,
           );
@@ -318,61 +340,53 @@ export class RtcNetwork extends RtcEventListener {
 
     const message = {
       from: this.id,
-      data: {} as Record<string, string>,
+      meta: {} as Record<string, string>,
     };
 
     if (c.hasLocalDescriptionOffer) {
-      message.data.offer = removeTrickle(c.peer.localDescription.sdp);
+      message.meta.offer = cleanSdp(c.peer.localDescription.sdp);
       return message as RtcOfferMessage;
     } else if (c.hasLocalDescriptionAnswer) {
-      message.data.answer = removeTrickle(c.peer.localDescription.sdp);
-      message.data.offerHash = c.remoteDescriptionHash;
+      message.meta.answer = cleanSdp(c.peer.localDescription.sdp);
+      message.meta.offerHash = c.remoteDescriptionHash;
       return message as RtcAnswerMessage;
     }
 
     return null;
   }
 
-  getSignalMessageStr(c: RtcConnection, compress = false): string {
-    return compressMessage(this.getSignalMessage(c), compress);
+  getSignalMessageStr(c: RtcConnection): string {
+    return compressMessage(this.getSignalMessage(c));
   }
 
   dropMessage(message: RtcMessage) {
     this.onMessage(message);
   }
 
-  dropMessageStr(data: string, compress = false) {
-    const message = decompressMessage(data, compress);
+  dropMessageStr(data: string) {
+    const message = decompressMessage(data);
     if (!message) return;
     this.dropMessage(message);
   }
 
-  sendMessage(
-    message: Partial<RtcMessage> | RtcMessage['payload'],
-    connection: RtcConnection,
-    sendAsArrayBuffer = false,
-  ) {
-    connection.send(
-      {
-        to: isPartialRtcMessage(message) && message.to ? message.to : connection.recipientId,
-        from: isPartialRtcMessage(message) && message.from ? message.from : this.id,
-        data: isPartialRtcMessage(message) ? message.data : undefined,
-        payload: isPartialRtcMessage(message) ? message.payload : message,
-      },
-      sendAsArrayBuffer,
-    );
+  sendMessage(message: Partial<RtcMessage> | RtcMessage['data'], connection: RtcConnection) {
+    connection.send({
+      to: isPartialRtcMessage(message) && message.to ? message.to : connection.recipientId,
+      from: isPartialRtcMessage(message) && message.from ? message.from : this.id,
+      meta: isPartialRtcMessage(message) ? message.meta : undefined,
+      data: isPartialRtcMessage(message) ? message.data : message,
+    });
   }
 
   sendMessageToRecipients(
-    message: Partial<RtcMessage> | RtcMessage['payload'],
+    message: Partial<RtcMessage> | RtcMessage['data'],
     recipientIds: string[],
-    sendAsArrayBuffer = false,
   ) {
     this.connections.forEach((c) => {
       if (!c.recipientId || !recipientIds.includes(c.recipientId)) {
         return;
       }
-      this.sendMessage(message, c, sendAsArrayBuffer);
+      this.sendMessage(message, c);
     });
   }
 
@@ -383,7 +397,7 @@ export class RtcNetwork extends RtcEventListener {
     let fileHash = '';
 
     reader.onload = (e) => {
-      fileHash = fnv1aHash(String.fromCharCode(...new Uint8Array(e.target?.result as ArrayBuffer)));
+      fileHash = fnv1aHash(new Uint8Array(e.target?.result as ArrayBuffer));
       sendChunk();
     };
 
@@ -401,7 +415,7 @@ export class RtcNetwork extends RtcEventListener {
         }
         this.sendMessage(
           {
-            data: {
+            meta: {
               fileHash,
               fileName: file.name,
               fileSize: file.size,
@@ -411,7 +425,6 @@ export class RtcNetwork extends RtcEventListener {
             },
           },
           connection,
-          true,
         );
         offset += chunkSize;
         if (offset < file.size) {

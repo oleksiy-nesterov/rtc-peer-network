@@ -1,10 +1,10 @@
 import { ChatBubbleIcon, ReaderIcon, TrashIcon } from '@radix-ui/react-icons';
 import { Box, Card, Flex, IconButton, ScrollArea, Tooltip, Text } from '@radix-ui/themes';
 import React from 'react';
+import { BlobImage } from './BlobImage';
 import { Details } from './Details';
 import { FileButton } from './FileButton';
 import { InputWithButton } from './InputWithButton';
-import { isFileRtcMessage, RtcFileMessageData } from '@/rtcNetwork.types';
 import { useRtcNetworkMessageHistory } from '@/rtcNetworkProvider';
 
 const styles = {
@@ -136,13 +136,17 @@ export const Connection = (props: ConnectionProps) => {
                 .reverse()
                 .map((event) => (
                   <Text key={`${event.eventDate}-${event.type}-${id}`} size="1" as="div">
-                    <code>
-                      {event.eventDate} {JSON.stringify(event.message?.payload)}
-                      {event.message &&
-                      isFileRtcMessage(event.message) &&
-                      event.message.data.fileBlobUrl ? (
-                        <img src={event.message.data.fileBlobUrl} width="150" />
-                      ) : null}
+                    <code style={{ wordBreak: 'break-word' }}>
+                      {event.eventDate} &nbsp;
+                      {event.message?.data instanceof File ? (
+                        <BlobImage
+                          file={event.message?.data}
+                          width="150"
+                          style={{ verticalAlign: 'top' }}
+                        />
+                      ) : (
+                        JSON.stringify(event.message?.data)
+                      )}
                     </code>
                   </Text>
                 ))}

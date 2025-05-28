@@ -67,10 +67,9 @@ export const useRtcNetworkMessageHistory = (connectionId?: string, historyLength
       });
     };
 
-    [
-      RtcNetworkEventType.CONNECTION_MESSAGE_WITH_FILE,
-      RtcNetworkEventType.CONNECTION_MESSAGE_WITH_PAYLOAD,
-    ].forEach((event) => network.on(event, omMessage, { signal: controller.signal }));
+    [RtcNetworkEventType.CONNECTION_MESSAGE_WITH_DATA].forEach((event) =>
+      network.on(event, omMessage, { signal: controller.signal }),
+    );
 
     return () => {
       controller.abort();

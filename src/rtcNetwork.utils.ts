@@ -1,4 +1,5 @@
-import { deflateSync, strToU8, inflateSync, strFromU8 } from 'fflate';
+import { encode, decode } from 'cbor-x';
+import { deflateSync, inflateSync } from 'fflate';
 import { CANDIDATES_FALLBACK_TIMEOUT, COMPRESS_SIGNAL_DICTIONARY_v1 } from './rtcNetwork.constants';
 import { RtcMessage } from './rtcNetwork.types';
 
@@ -48,21 +49,30 @@ export const generateId = (): string => {
   return Math.random().toString(36).substr(2, 9);
 };
 
-export const fnv1aHash = (str: string): string => {
-  let hash = 0x811c9dc5; // FNV-1a 32-bit offset basis
-  for (let i = 0; i < str.length; i++) {
-    hash ^= str.charCodeAt(i);
-    hash = (hash * 0x01000193) >>> 0; // 32 bit unsigned
+export const fnv1aHash = (data: string | Uint8Array, is64Bit = false): string => {
+  let hash;
+  if (is64Bit) {
+    hash = 0xcbf29ce484222325n; // FNV-1a 64-bit offset basis
+    const prime = 0x100000001b3n;
+    for (let i = 0; i < data.length; i++) {
+      hash ^= BigInt(typeof data === 'string' ? data.charCodeAt(i) : data[i]);
+      hash = (hash * prime) & 0xffffffffffffffffn; // Keep within 64 bits
+    }
+    return hash.toString(16).padStart(16, '0');
+  }
+
+  hash = 0x811c9dc5; // FNV-1a 32-bit offset basis
+  for (let i = 0; i < data.length; i++) {
+    hash ^= typeof data === 'string' ? data.charCodeAt(i) : data[i];
+    hash = (hash * 0x01000193) >>> 0; // 32-bit unsigned
   }
   return hash.toString(16);
 };
 
-export const compressToBase64 = <T = never>(data: T, dictionary?: string[]): string => {
-  const json = typeof data === 'string' ? data : JSON.stringify(data);
-  const input = strToU8(json);
-
+export const compressToBase64 = <T = never>(data: T, dictionary?: Uint8Array): string => {
+  const input = encode(data);
   const compressed = dictionary
-    ? deflateSync(input, { level: 9, dictionary: strToU8(dictionary.join('')) })
+    ? deflateSync(input, { level: 9, dictionary })
     : deflateSync(input, { level: 9 });
 
   return btoa(String.fromCharCode(...compressed))
@@ -71,40 +81,41 @@ export const compressToBase64 = <T = never>(data: T, dictionary?: string[]): str
     .replace(/=+$/, '');
 };
 
-export const decompressFromBase64 = <T = never>(base64: string, dictionary?: string[]): T => {
+export const decompressFromBase64 = <T = never>(base64: string, dictionary?: Uint8Array): T => {
   const b64 = base64.replace(/-/g, '+').replace(/_/g, '/');
-  const binaryString = atob(b64);
-  const bytes = Uint8Array.from(binaryString, (c) => c.charCodeAt(0));
+  const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
 
-  const decompressed = dictionary
-    ? inflateSync(bytes, { dictionary: strToU8(dictionary.join('')) })
-    : inflateSync(bytes);
-
-  const json = strFromU8(decompressed);
-  return JSON.parse(json);
+  const decompressed = dictionary ? inflateSync(bytes, { dictionary }) : inflateSync(bytes);
+  return decode(decompressed);
 };
 
-export const compressMessage = (message: Partial<RtcMessage> | null, compress = false): string => {
+export const compressMessage = (message: Partial<RtcMessage> | null): string => {
   if (!message) return '';
   try {
-    const str = JSON.stringify(message);
-    return compress ? compressToBase64(str, COMPRESS_SIGNAL_DICTIONARY_v1) : str;
-  } catch (_error) {
+    return compressToBase64(message, COMPRESS_SIGNAL_DICTIONARY_v1);
+  } catch {
     return '';
   }
 };
 
-export const decompressMessage = (data: string, compress = false): RtcMessage | null => {
+export const decompressMessage = (data: string): RtcMessage | null => {
   try {
-    return compress
-      ? decompressFromBase64(data.trim(), COMPRESS_SIGNAL_DICTIONARY_v1)
-      : JSON.parse(data);
-  } catch (_error) {
+    return decompressFromBase64(data.trim(), COMPRESS_SIGNAL_DICTIONARY_v1);
+  } catch {
     return null;
   }
 };
 
-export const removeTrickle = (sdp: string) => sdp.replace(/a=ice-options:trickle\s*\r?\n/g, '');
+export const cleanSdp = (sdp: string): string => {
+  return sdp
+    .split('\n')
+    .filter(
+      (line) =>
+        (!line.startsWith('a=candidate') || line.includes('srflx') || line.includes('relay')) && // remove all candidates except srflx and relay
+        !line.startsWith('a=ice-options:trickle'), // remove trickle candidates
+    )
+    .join('\n');
+};
 
 export const waitLocalDescription = async (peer: RTCPeerConnection): Promise<string> => {
   return new Promise((resolve) => {
@@ -115,7 +126,7 @@ export const waitLocalDescription = async (peer: RTCPeerConnection): Promise<str
       }
       if (peer.iceGatheringState === 'complete') {
         peer.onicegatheringstatechange = oldHandler;
-        resolve(removeTrickle(peer.localDescription?.sdp || ''));
+        resolve(cleanSdp(peer.localDescription?.sdp || ''));
       }
     };
 
@@ -123,7 +134,7 @@ export const waitLocalDescription = async (peer: RTCPeerConnection): Promise<str
     setTimeout(() => {
       if (peer.iceGatheringState !== 'complete') {
         peer.onicegatheringstatechange = oldHandler;
-        resolve(removeTrickle(peer.localDescription?.sdp || ''));
+        resolve(cleanSdp(peer.localDescription?.sdp || ''));
       }
     }, CANDIDATES_FALLBACK_TIMEOUT);
   });

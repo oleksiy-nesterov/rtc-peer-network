@@ -51,7 +51,7 @@ export const Demo = () => {
       setQrDialogProps({
         title: 'Signal message',
         description: 'Scan or copy the signal message on your device',
-        value: network.getSignalMessageStr(connection, true),
+        value: network.getSignalMessageStr(connection),
       });
       setIsQrDialog(true);
     },
@@ -60,7 +60,7 @@ export const Demo = () => {
 
   const applySignalMessage = useCallback(
     (signal: string) => {
-      network.dropMessageStr(signal, true);
+      network.dropMessageStr(signal);
     },
     [network],
   );
