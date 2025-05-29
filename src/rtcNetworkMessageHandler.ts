@@ -26,10 +26,13 @@ export const handleMessage = (
     connections = network.connections.filter((connection) => connection.recipientId === message.to);
   }
 
-  network.emit(connections, {
-    type: RtcNetworkEventType.CONNECTION_MESSAGE,
-    message: message,
-  });
+  network.emit(
+    {
+      type: RtcNetworkEventType.CONNECTION_MESSAGE,
+      message: message,
+    },
+    connections,
+  );
 
   if (message.to && message.to !== network.id) {
     // forward message to recipient
@@ -54,10 +57,13 @@ export const handleMessage = (
   }
 
   // custom message
-  network.emit(connections, {
-    type: RtcNetworkEventType.CONNECTION_MESSAGE_WITH_DATA,
-    message: message,
-  });
+  network.emit(
+    {
+      type: RtcNetworkEventType.CONNECTION_MESSAGE_WITH_DATA,
+      message: message,
+    },
+    connections,
+  );
 };
 
 const handleOfferMessage = (
@@ -162,9 +168,12 @@ const handleFileMessage = (
     };
     clearTimeout(transfer.timeoutId);
     delete network.fileTransfers[key];
-    network.emit(connections, {
-      type: RtcNetworkEventType.CONNECTION_MESSAGE_WITH_DATA,
-      message: fileMessage,
-    });
+    network.emit(
+      {
+        type: RtcNetworkEventType.CONNECTION_MESSAGE_WITH_DATA,
+        message: fileMessage,
+      },
+      connections,
+    );
   }
 };

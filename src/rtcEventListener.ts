@@ -17,8 +17,8 @@ export enum RtcNetworkEventType {
 
 export type RtcNetworkConnectionEventDetail = {
   type: RtcNetworkEventType;
-  connectionId: string;
   eventDate: string;
+  connectionId?: string;
   recipientId?: string;
   message?: RtcMessage;
 };
@@ -69,20 +69,20 @@ class RtcEventListener {
   offAll = this.removeAllEventListeners.bind(this);
 
   emit(
-    connection: RtcConnection | RtcConnection[],
     eventData: Omit<RtcNetworkConnectionEventDetail, 'connectionId' | 'eventDate'>,
+    connection?: RtcConnection | RtcConnection[],
   ) {
     const date = new Date().toISOString();
     (Array.isArray(connection) ? connection : [connection]).forEach((c) => {
-      c.updatedAt = date;
+      if (c) c.updatedAt = date;
       return this.eventTarget.dispatchEvent(
         new CustomEvent<RtcNetworkConnectionEventDetail>(eventData.type, {
           detail: {
             ...eventData,
             type: eventData.type,
-            connectionId: c.id,
-            recipientId: c.recipientId,
-            eventDate: c.updatedAt,
+            connectionId: c?.id,
+            recipientId: c?.recipientId,
+            eventDate: date,
           },
         }),
       );

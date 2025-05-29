@@ -40,6 +40,7 @@ export class RtcNetwork extends RtcEventListener {
   }
 
   destroy() {
+    this.emit({ type: RtcNetworkEventType.DESTROY });
     this.offAll();
     Object.entries(this.fileTransfers).forEach(([key, transfer]) => {
       clearTimeout(transfer.timeoutId);
@@ -75,14 +76,10 @@ export class RtcNetwork extends RtcEventListener {
       }
     };
     c.channel.onopen = () => {
-      this.emit(c, {
-        type: RtcNetworkEventType.CHANNEL_OPENED,
-      });
+      this.emit({ type: RtcNetworkEventType.CHANNEL_OPENED }, c);
     };
     c.channel.onclose = () => {
-      this.emit(c, {
-        type: RtcNetworkEventType.CHANNEL_CLOSED,
-      });
+      this.emit({ type: RtcNetworkEventType.CHANNEL_CLOSED }, c);
     };
   }
 
@@ -116,9 +113,7 @@ export class RtcNetwork extends RtcEventListener {
   }
 
   closeConnection(c: RtcConnection) {
-    this.emit(c, {
-      type: RtcNetworkEventType.CONNECTION_CLOSED,
-    });
+    this.emit({ type: RtcNetworkEventType.CONNECTION_CLOSED }, c);
     c.destroy();
     this.connections = this.connections.filter((connection) => connection.id !== c.id);
   }
@@ -149,9 +144,7 @@ export class RtcNetwork extends RtcEventListener {
       if (c.recipientId && c.peer.connectionState === 'connected') {
         this.shareRecipients(c);
       }
-      this.emit(c, {
-        type: RtcNetworkEventType.CONNECTION_CHANGED,
-      });
+      this.emit({ type: RtcNetworkEventType.CONNECTION_CHANGED }, c);
     };
 
     c.peer.oniceconnectionstatechange =
@@ -162,14 +155,10 @@ export class RtcNetwork extends RtcEventListener {
             this.closeConnection(c);
             return;
           }
-          this.emit(c, {
-            type: RtcNetworkEventType.CONNECTION_CHANGED,
-          });
+          this.emit({ type: RtcNetworkEventType.CONNECTION_CHANGED }, c);
         };
 
-    this.emit(c, {
-      type: RtcNetworkEventType.CONNECTION_CREATED,
-    });
+    this.emit({ type: RtcNetworkEventType.CONNECTION_CREATED }, c);
 
     this.connections.push(c);
     return c;
@@ -182,12 +171,10 @@ export class RtcNetwork extends RtcEventListener {
       await c.peer.setLocalDescription(offer);
       await waitLocalDescription(c.peer);
 
-      this.emit(c, {
-        type: RtcNetworkEventType.CONNECTION_CREATED_WITH_LOCAL_OFFER,
-      });
+      this.emit({ type: RtcNetworkEventType.CONNECTION_CREATED_WITH_LOCAL_OFFER }, c);
 
       return c;
-    } catch (_error) {
+    } catch {
       return null;
     }
   }
@@ -204,12 +191,10 @@ export class RtcNetwork extends RtcEventListener {
       await c.peer.setLocalDescription(answer);
       await waitLocalDescription(c.peer);
 
-      this.emit(c, {
-        type: RtcNetworkEventType.CONNECTION_CREATED_BY_REMOTE_OFFER,
-      });
+      this.emit({ type: RtcNetworkEventType.CONNECTION_CREATED_BY_REMOTE_OFFER }, c);
 
       return c;
-    } catch (_error) {
+    } catch {
       return null;
     }
   }
@@ -228,9 +213,7 @@ export class RtcNetwork extends RtcEventListener {
     const answer = new RTCSessionDescription({ type: 'answer', sdp: answerSdp });
     await c.peer.setRemoteDescription(answer);
 
-    this.emit(c, {
-      type: RtcNetworkEventType.CONNECTION_APPLIED_REMOTE_ANSWER,
-    });
+    this.emit({ type: RtcNetworkEventType.CONNECTION_APPLIED_REMOTE_ANSWER }, c);
 
     return true;
   }
