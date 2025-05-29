@@ -68,23 +68,27 @@ const handleOfferMessage = (
   if (network.getConnectionByRecipientId(message.from)) {
     return;
   }
-  connections.forEach((originConnection) => {
-    network
-      .createConnectionByRemoteOffer(message.from, message.meta.offer)
-      .then((newConnection) => {
-        // forward back Answer by origin connection
-        if (!newConnection || originConnection.isDead) {
-          return;
-        }
-        network.sendMessage(
-          {
-            ...network.getSignalMessage(newConnection),
-            to: message.from,
-          },
-          originConnection,
-        );
-      });
-  });
+  if (connections.length) {
+    connections.forEach((originConnection) => {
+      network
+        .createConnectionByRemoteOffer(message.from, message.meta.offer)
+        .then((newConnection) => {
+          // forward back Answer by origin connection
+          if (!newConnection || originConnection.isDead) {
+            return;
+          }
+          network.sendMessage(
+            {
+              ...network.getSignalMessage(newConnection),
+              to: message.from,
+            },
+            originConnection,
+          );
+        });
+    });
+  } else {
+    network.createConnectionByRemoteOffer(message.from, message.meta.offer);
+  }
 };
 
 const handleAnswerMessage = (message: RtcAnswerMessage, network: RtcNetwork) => {
