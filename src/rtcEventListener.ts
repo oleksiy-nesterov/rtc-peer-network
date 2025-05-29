@@ -12,6 +12,7 @@ export enum RtcNetworkEventType {
   CONNECTION_MESSAGE_WITH_DATA = 'connection-message-with-data',
   CHANNEL_OPENED = 'channel-opened',
   CHANNEL_CLOSED = 'channel-closed',
+  DESTROY = 'destroy',
 }
 
 export type RtcNetworkConnectionEventDetail = {

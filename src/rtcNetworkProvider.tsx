@@ -20,11 +20,18 @@ type RtcNetworkProviderProps = {
 };
 
 export const RtcNetworkProvider = ({ children, config }: RtcNetworkProviderProps) => {
-  const [network, eetNetwork] = useState(() => new RtcNetwork(config));
+  const [network, setNetwork] = useState(() => new RtcNetwork(config));
   const [context, setContext] = useState<RtcNetworkContextType>({ network });
 
   useEffect(() => {
     const update = () => setContext({ network });
+    const destroy = () => {
+      const newNetwork = new RtcNetwork(config);
+      setNetwork(newNetwork);
+      setContext({ network: newNetwork });
+    };
+
+    network.on(RtcNetworkEventType.DESTROY, destroy);
 
     [
       RtcNetworkEventType.CONNECTION_CREATED,
@@ -34,20 +41,10 @@ export const RtcNetworkProvider = ({ children, config }: RtcNetworkProviderProps
       RtcNetworkEventType.CHANNEL_CLOSED,
     ].forEach((event) => network.on(event, update));
 
-    if (network.isDestroyed) {
-      eetNetwork(new RtcNetwork(config));
-    }
-
     return () => {
       network.destroy();
     };
   }, [network, config]);
-
-  useEffect(() => {
-    if (network.isDestroyed) {
-      eetNetwork(new RtcNetwork(config));
-    }
-  }, [network.isDestroyed, config]);
 
   return <RtcNetworkContext.Provider value={context}>{children}</RtcNetworkContext.Provider>;
 };
