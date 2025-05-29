@@ -1,8 +1,8 @@
 import { encode } from 'cbor-x';
 import { RtcMessage } from './rtcNetwork.types';
 import {
-  cleanupDataChannel,
-  cleanupPeerConnection,
+  cleanupChannel,
+  cleanupConnection,
   fnv1aHash,
   generateId,
   cleanSdp,
@@ -34,14 +34,14 @@ class RtcConnection {
       if (this.channel.readyState !== 'closed') {
         this.channel.close();
       }
-      cleanupDataChannel(this.channel);
+      cleanupChannel(this.channel);
       this.channel = undefined;
     }
 
     if (this.peer.connectionState !== 'closed') {
       this.peer.close();
     }
-    cleanupPeerConnection(this.peer);
+    cleanupConnection(this.peer);
   }
 
   get hasLocalDescriptionOffer() {

@@ -21,11 +21,12 @@ import {
 import { handleMessage } from './rtcNetworkMessageHandler';
 
 export class RtcNetwork extends RtcEventListener {
-  id: string;
-  channelId: string;
+  readonly id: string;
+  readonly channelId: string;
   connections: RtcConnection[] = [];
   fileTransfers: Record<string, RtcFileTransfer> = {};
   private readonly iceServers?: RTCIceServer[];
+  private destroyed = false;
 
   constructor(config: RtcNetworkConfig = {}) {
     super();
@@ -35,6 +36,23 @@ export class RtcNetwork extends RtcEventListener {
       { urls: DEFAULT_STUN },
       ...(config.iceServers || []).filter((v) => v.urls !== DEFAULT_STUN),
     ];
+    // run timeout to restore connections
+  }
+
+  destroy() {
+    this.offAll();
+    Object.entries(this.fileTransfers).forEach(([key, transfer]) => {
+      clearTimeout(transfer.timeoutId);
+      delete this.fileTransfers[key];
+    });
+    this.fileTransfers = {};
+    this.connections.forEach((c) => c.destroy());
+    this.connections = [];
+    this.destroyed = true;
+  }
+
+  get isDestroyed() {
+    return this.destroyed;
   }
 
   get isLive() {
@@ -66,6 +84,18 @@ export class RtcNetwork extends RtcEventListener {
         type: RtcNetworkEventType.CHANNEL_CLOSED,
       });
     };
+  }
+
+  private shareRecipients(connection: RtcConnection | RtcConnection[]) {
+    const connections = Array.isArray(connection) ? connection : [connection];
+    connections.forEach((c) => {
+      const recipients = this.recipients.filter((id) => {
+        return id !== c.recipientId && id !== this.id;
+      });
+      if (recipients.length) {
+        this.sendMessage({ meta: { recipients } }, c);
+      }
+    });
   }
 
   get recipients() {
@@ -117,19 +147,7 @@ export class RtcNetwork extends RtcEventListener {
         return;
       }
       if (c.recipientId && c.peer.connectionState === 'connected') {
-        // share recipients
-        const recipients = this.recipients.filter((id) => {
-          return id !== c.recipientId && id !== this.id;
-        });
-        if (recipients.length) {
-          console.log('shared recipients', recipients);
-          this.sendMessage(
-            {
-              meta: { recipients },
-            },
-            c,
-          );
-        }
+        this.shareRecipients(c);
       }
       this.emit(c, {
         type: RtcNetworkEventType.CONNECTION_CHANGED,

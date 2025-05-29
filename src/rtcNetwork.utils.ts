@@ -140,7 +140,7 @@ export const waitLocalDescription = async (peer: RTCPeerConnection): Promise<str
   });
 };
 
-export const cleanupPeerConnection = (peer: RTCPeerConnection | null) => {
+export const cleanupConnection = (peer: RTCPeerConnection | null) => {
   if (!peer) return;
 
   try {
@@ -175,7 +175,7 @@ export const cleanupPeerConnection = (peer: RTCPeerConnection | null) => {
   }
 };
 
-export const cleanupDataChannel = (channel: RTCDataChannel | null) => {
+export const cleanupChannel = (channel: RTCDataChannel | null) => {
   if (!channel) return;
 
   try {

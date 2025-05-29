@@ -57,3 +57,5 @@ export const DEFAULT_STUN = 'stun:stun.l.google.com:19302';
 export const FILE_TRANSFER_TIMEOUT = 30000; // 30 seconds
 
 export const CANDIDATES_FALLBACK_TIMEOUT = 3000;
+
+export const AUTOCONNENT_TIMEOUT = 20000;

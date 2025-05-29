@@ -101,7 +101,7 @@ const handleRecipientsMessage = (
   connections: RtcConnection[],
 ) => {
   message.meta.recipients.forEach((recipientId) => {
-    if (network.getConnectionByRecipientId(recipientId)) {
+    if (recipientId === network.id || network.getConnectionByRecipientId(recipientId)) {
       return;
     }
     connections.forEach((originConnection) => {
