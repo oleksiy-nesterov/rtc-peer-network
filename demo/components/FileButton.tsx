@@ -1,4 +1,5 @@
 import { Button } from '@radix-ui/themes';
+import { useCallback } from 'react';
 
 type FileButtonProps = {
   label?: string;
@@ -7,9 +8,9 @@ type FileButtonProps = {
 };
 
 export const FileButton = (props: FileButtonProps) => {
-  const { label = 'Select File', accept = '*.*' } = props;
+  const { label = 'Select File', accept = '*.*', onFile } = props;
 
-  const select = () => {
+  const select = useCallback(() => {
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = accept;
@@ -17,11 +18,11 @@ export const FileButton = (props: FileButtonProps) => {
     input.onchange = (e: Event) => {
       const file = (e.target as HTMLInputElement).files?.[0];
       if (file) {
-        props.onFile(file);
+        onFile(file);
       }
     };
     input.click();
-  };
+  }, [accept, onFile]);
 
   return (
     <Button onClick={select} type="button">

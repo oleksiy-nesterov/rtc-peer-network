@@ -1,14 +1,14 @@
 import './styles.css';
 import { Flex, ScrollArea } from '@radix-ui/themes';
-import { useCallback, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 
 import { useSpinnerOverlay } from '../../providers/SpinnerProvider';
 import { Alert, AlertProps } from '../Alert';
 import { Connection } from '../Connection';
-import { FileButton } from '../FileButton';
 import { Footer } from '../Footer';
 import { Header } from '../Header';
 
+import { ImageButton } from '../ImageButton';
 import { QrDialog, QrDialogProps } from '../QrDialog';
 import { TextAreaDialog, TextAreaDialogProps } from '../TextAreaDialog';
 import { useRtcNetwork } from '@/rtcNetworkProvider';
@@ -152,7 +152,7 @@ export const Demo = () => {
         </ScrollArea>
         {network.isLive ? (
           <Footer onSendMessage={sendBroadcastMessage}>
-            <FileButton onFile={sendBroadcastFile} accept=".png,.jpg" />
+            <ImageButton onImage={sendBroadcastFile} />
           </Footer>
         ) : null}
       </Flex>

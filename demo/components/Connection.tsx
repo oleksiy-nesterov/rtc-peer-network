@@ -3,7 +3,7 @@ import { Box, Card, Flex, IconButton, ScrollArea, Tooltip, Text } from '@radix-u
 import React from 'react';
 import { BlobImage } from './BlobImage';
 import { Details } from './Details';
-import { FileButton } from './FileButton';
+import { ImageButton } from './ImageButton';
 import { InputWithButton } from './InputWithButton';
 import { useRtcNetworkMessageHistory } from '@/rtcNetworkProvider';
 
@@ -158,7 +158,7 @@ export const Connection = (props: ConnectionProps) => {
                 buttonLabel="Send"
                 icon={<ChatBubbleIcon />}
               >
-                {onSendFile && <FileButton onFile={sendFile} accept=".png,.jpg" />}
+                {onSendFile && <ImageButton onImage={sendFile} />}
               </InputWithButton>
             )}
           </Flex>
