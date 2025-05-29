@@ -68,21 +68,24 @@ class RtcEventListener {
   offAll = this.removeAllEventListeners.bind(this);
 
   emit(
-    connection: RtcConnection,
+    connection: RtcConnection | RtcConnection[],
     eventData: Omit<RtcNetworkConnectionEventDetail, 'connectionId' | 'eventDate'>,
   ) {
-    connection.updatedAt = new Date().toISOString();
-    return this.eventTarget.dispatchEvent(
-      new CustomEvent<RtcNetworkConnectionEventDetail>(eventData.type, {
-        detail: {
-          ...eventData,
-          type: eventData.type,
-          connectionId: connection.id,
-          recipientId: connection.recipientId,
-          eventDate: connection.updatedAt,
-        },
-      }),
-    );
+    const date = new Date().toISOString();
+    (Array.isArray(connection) ? connection : [connection]).forEach((c) => {
+      c.updatedAt = date;
+      return this.eventTarget.dispatchEvent(
+        new CustomEvent<RtcNetworkConnectionEventDetail>(eventData.type, {
+          detail: {
+            ...eventData,
+            type: eventData.type,
+            connectionId: c.id,
+            recipientId: c.recipientId,
+            eventDate: c.updatedAt,
+          },
+        }),
+      );
+    });
   }
 }
 

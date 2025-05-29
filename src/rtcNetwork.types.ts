@@ -7,7 +7,7 @@ export type RtcNetworkConfig = {
 export type RtcMessage<T = unknown> = {
   from: string;
   to: string;
-  meta?: RtcOfferMessageMeta | RtcAnswerMessageMeta | RtcRecipientsMessageMeta | RtcFileMessageMeta;
+  meta?: RtcOfferMessageMeta | RtcAnswerMessageMeta | RtcRecipientsMessageMeta | RtcFileMessage;
   data?: T | File;
 };
 
@@ -26,7 +26,7 @@ export type RtcRecipientsMessage = RtcMessage & {
   meta: RtcRecipientsMessageMeta;
 };
 
-export type RtcFileMessageData = {
+export type RtcFileMessageMeta = {
   fileName: string;
   fileSize: number;
   fileType: string;
@@ -34,8 +34,8 @@ export type RtcFileMessageData = {
   fileChunk: ArrayBuffer;
   fileChunkOffset: number;
 };
-export type RtcFileMessageMeta = RtcMessage & {
-  meta: RtcFileMessageData;
+export type RtcFileMessage = RtcMessage & {
+  meta: RtcFileMessageMeta;
 };
 
 export const isPartialRtcMessage = (message: unknown): message is Partial<RtcMessage> => {
@@ -69,7 +69,7 @@ export const isRecipientsRtcMessage = (message: RtcMessage): message is RtcRecip
   );
 };
 
-export const isFileRtcMessage = (message: RtcMessage): message is RtcFileMessageMeta => {
+export const isFileRtcMessage = (message: RtcMessage): message is RtcFileMessage => {
   return (
     typeof message.meta === 'object' &&
     message.meta.hasOwnProperty('fileName') &&

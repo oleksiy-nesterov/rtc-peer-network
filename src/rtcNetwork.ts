@@ -1,13 +1,9 @@
 import { decode } from 'cbor-x';
 import RtcConnection from './rtcConnection';
 import RtcEventListener, { RtcNetworkEventType } from './rtcEventListener';
-import { DEFAULT_STUN, FILE_TRANSFER_TIMEOUT } from './rtcNetwork.constants';
+import { DEFAULT_STUN } from './rtcNetwork.constants';
 import {
-  isAnswerRtcMessage,
-  isFileRtcMessage,
-  isOfferRtcMessage,
   isPartialRtcMessage,
-  isRecipientsRtcMessage,
   RtcAnswerMessage,
   RtcFileTransfer,
   RtcMessage,
@@ -22,6 +18,7 @@ import {
   cleanSdp,
   waitLocalDescription,
 } from './rtcNetwork.utils';
+import { handleMessage } from './rtcNetworkMessageHandler';
 
 export class RtcNetwork extends RtcEventListener {
   id: string;
@@ -45,122 +42,7 @@ export class RtcNetwork extends RtcEventListener {
   }
 
   private onMessage(message: RtcMessage, connection?: RtcConnection) {
-    let connections: RtcConnection[];
-    if (connection) {
-      connections = [connection];
-    } else {
-      connections = this.connections.filter((connection) => connection.recipientId === message.to);
-    }
-    connections.forEach((c) => {
-      this.emit(c, {
-        type: RtcNetworkEventType.CONNECTION_MESSAGE,
-        message: message,
-      });
-    });
-
-    if (message.to && message.to !== this.id) {
-      // forward message to recipient
-      this.sendMessageToRecipients(message, [message.to]);
-      return;
-    }
-    if (isOfferRtcMessage(message)) {
-      if (this.getConnectionByRecipientId(message.from)) {
-        return;
-      }
-      this.createConnectionByRemoteOffer(message.from, message.meta.offer).then((newConnection) => {
-        // forward back Answer by origin connection
-        if (!newConnection || !connections[0]) {
-          return;
-        }
-        const signalMessage = this.getSignalMessage(newConnection);
-        this.sendMessage(
-          {
-            ...signalMessage,
-            to: message.from,
-          },
-          connections[0],
-        );
-      });
-      return;
-    }
-    if (isAnswerRtcMessage(message)) {
-      this.applyRemoteAnswer(message.from, message.meta.offerHash, message.meta.answer);
-      return;
-    }
-    if (isRecipientsRtcMessage(message)) {
-      message.meta.recipients.forEach((recipientId) => {
-        if (this.getConnectionByRecipientId(recipientId) || !connections[0]) {
-          return;
-        }
-        // if no connection, create a connection and forward local offer
-        // forward back by origin connection
-        this.createConnectionWithLocalOffer().then((newConnection) => {
-          if (!newConnection) {
-            return;
-          }
-          const message = this.getSignalMessage(newConnection);
-          this.sendMessage(
-            {
-              ...message,
-              to: recipientId,
-            },
-            connections[0],
-          );
-        });
-      });
-      return;
-    }
-    if (isFileRtcMessage(message)) {
-      const { fileChunkOffset, fileChunk, fileHash, fileName, fileSize, fileType } = message.meta;
-      const key = `${message.from}-${fileHash}-${fileName}-${connections.map((c) => c.id).join('-')}`;
-
-      if (fileChunkOffset === 0 && !this.fileTransfers[key]) {
-        this.fileTransfers[key] = {
-          size: 0,
-          buffers: [],
-          timeoutId: setTimeout(() => {
-            delete this.fileTransfers[key];
-            // emit timeout event ...
-          }, FILE_TRANSFER_TIMEOUT),
-        };
-      }
-
-      const transfer = this.fileTransfers[key];
-
-      if (!transfer) {
-        return;
-      }
-
-      transfer.buffers.push(fileChunk);
-      transfer.size += fileChunk.byteLength;
-
-      if (transfer.size >= fileSize) {
-        const fileMessage = {
-          from: message.from,
-          to: message.to,
-          data: new File([new Blob(transfer.buffers)], fileName, {
-            type: fileType,
-            lastModified: Date.now(),
-          }),
-        };
-        clearTimeout(transfer.timeoutId);
-        delete this.fileTransfers[key];
-        connections.forEach((c) => {
-          this.emit(c, {
-            type: RtcNetworkEventType.CONNECTION_MESSAGE_WITH_DATA,
-            message: fileMessage,
-          });
-        });
-      }
-      return;
-    }
-    // custom message
-    connections.forEach((c) => {
-      this.emit(c, {
-        type: RtcNetworkEventType.CONNECTION_MESSAGE_WITH_DATA,
-        message: message,
-      });
-    });
+    handleMessage(message, this, connection);
   }
 
   private setupChannel(c: RtcConnection) {
