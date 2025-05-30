@@ -133,7 +133,6 @@ export const Demo = () => {
                 <Connection
                   key={`${id}-${updatedAt}`}
                   id={id}
-                  senderId={network.id}
                   recipientId={recipientId}
                   connectionState={connectionState}
                   signalingState={signalingState}

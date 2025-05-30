@@ -13,19 +13,20 @@ class RtcConnection {
   recipientId?: string;
   peer: RTCPeerConnection;
   channel?: RTCDataChannel;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
 
   constructor(networkId: string, recipientId?: string, iceServers?: RTCIceServer[]) {
+    const date = new Date();
     this.recipientId = recipientId;
     this.id = `${networkId}-${generateId()}`;
     this.peer = new RTCPeerConnection({ iceServers });
-    this.updatedAt = new Date().toISOString();
+    this.createdAt = date;
+    this.updatedAt = date;
   }
 
   send(message: Partial<RtcMessage>) {
-    if (this.channel?.readyState !== 'open' || !this.recipientId) {
-      return;
-    }
+    if (this.isDead || this.channel?.readyState !== 'open' || !this.recipientId) return;
     this.channel.send(encode(message));
   }
 

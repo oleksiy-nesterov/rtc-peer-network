@@ -1,7 +1,7 @@
 import { decode } from 'cbor-x';
 import RtcConnection from './rtcConnection';
 import RtcEventListener, { RtcNetworkEventType } from './rtcEventListener';
-import { DEFAULT_STUN } from './rtcNetwork.constants';
+import { RECONNECT_TIMEOUT, DEFAULT_STUN } from './rtcNetwork.constants';
 import {
   isPartialRtcMessage,
   RtcAnswerMessage,
@@ -27,6 +27,7 @@ export class RtcNetwork extends RtcEventListener {
   fileTransfers: Record<string, RtcFileTransfer> = {};
   private readonly iceServers?: RTCIceServer[];
   private destroyed = false;
+  private reconnectTimeoutId: ReturnType<typeof setTimeout> | undefined;
 
   constructor(config: RtcNetworkConfig = {}) {
     super();
@@ -36,10 +37,11 @@ export class RtcNetwork extends RtcEventListener {
       { urls: DEFAULT_STUN },
       ...(config.iceServers || []).filter((v) => v.urls !== DEFAULT_STUN),
     ];
-    // run timeout to restore connections
+    this.reconnect();
   }
 
   destroy() {
+    clearTimeout(this.reconnectTimeoutId);
     this.emit({ type: RtcNetworkEventType.DESTROY });
     this.offAll();
     Object.entries(this.fileTransfers).forEach(([key, transfer]) => {
@@ -58,6 +60,14 @@ export class RtcNetwork extends RtcEventListener {
 
   get isLive() {
     return this.connections.some((c) => c.isLive);
+  }
+
+  private reconnect() {
+    clearTimeout(this.reconnectTimeoutId);
+    this.reconnectTimeoutId = setTimeout(() => {
+      this.shareRecipients(this.connections);
+      this.reconnect();
+    }, RECONNECT_TIMEOUT);
   }
 
   private onMessage(message: RtcMessage, connection?: RtcConnection) {
@@ -85,14 +95,16 @@ export class RtcNetwork extends RtcEventListener {
 
   private shareRecipients(connection: RtcConnection | RtcConnection[]) {
     const connections = Array.isArray(connection) ? connection : [connection];
-    connections.forEach((c) => {
-      const recipients = this.recipients.filter((id) => {
-        return id !== c.recipientId && id !== this.id;
+    connections
+      .filter((c) => c.isLive)
+      .forEach((c) => {
+        const recipients = this.recipients.filter((recipientId) => {
+          return recipientId !== c.recipientId && recipientId !== this.id;
+        });
+        if (recipients.length) {
+          this.sendMessage({ meta: { recipients } }, c);
+        }
       });
-      if (recipients.length) {
-        this.sendMessage({ meta: { recipients } }, c);
-      }
-    });
   }
 
   get recipients() {
@@ -126,6 +138,7 @@ export class RtcNetwork extends RtcEventListener {
 
   createConnection(recipientId?: string): RtcConnection {
     const c = new RtcConnection(this.id, recipientId, this.iceServers);
+    this.connections.push(c);
 
     if (!recipientId) {
       this.setupChannel(c);
@@ -143,6 +156,7 @@ export class RtcNetwork extends RtcEventListener {
       }
       if (c.recipientId && c.peer.connectionState === 'connected') {
         this.shareRecipients(c);
+        this.reconnect();
       }
       this.emit({ type: RtcNetworkEventType.CONNECTION_CHANGED }, c);
     };
@@ -159,8 +173,8 @@ export class RtcNetwork extends RtcEventListener {
         };
 
     this.emit({ type: RtcNetworkEventType.CONNECTION_CREATED }, c);
+    this.reconnect();
 
-    this.connections.push(c);
     return c;
   }
 
@@ -209,6 +223,14 @@ export class RtcNetwork extends RtcEventListener {
     );
     if (!c) return false;
 
+    const liveConnection = this.connections.find((c) => c.recipientId === recipientId && c.isLive);
+    if (liveConnection) {
+      // If there is already a live connection with this recipient, do not apply answer
+      // just close a duplicate connection
+      this.closeConnection(c);
+      return false;
+    }
+
     c.recipientId = recipientId;
     const answer = new RTCSessionDescription({ type: 'answer', sdp: answerSdp });
     await c.peer.setRemoteDescription(answer);
@@ -253,27 +275,36 @@ export class RtcNetwork extends RtcEventListener {
   }
 
   sendMessage(message: Partial<RtcMessage> | RtcMessage['data'], connection: RtcConnection) {
-    connection.send({
+    const preparedMessage = {
       to: isPartialRtcMessage(message) && message.to ? message.to : connection.recipientId,
       from: isPartialRtcMessage(message) && message.from ? message.from : this.id,
       meta: isPartialRtcMessage(message) ? message.meta : undefined,
       data: isPartialRtcMessage(message) ? message.data : message,
-    });
+    };
+    connection.send(preparedMessage);
+    this.emit({ type: RtcNetworkEventType.MESSAGE_SENT, message: preparedMessage }, connection);
+    if (preparedMessage.data) {
+      this.emit(
+        { type: RtcNetworkEventType.MESSAGE_SENT_DATA, message: preparedMessage },
+        connection,
+      );
+    }
   }
 
   sendMessageToRecipients(
     message: Partial<RtcMessage> | RtcMessage['data'],
     recipientIds: string[],
   ) {
-    this.connections.forEach((c) => {
-      if (!c.recipientId || !recipientIds.includes(c.recipientId)) {
-        return;
-      }
-      this.sendMessage(message, c);
-    });
+    this.connections
+      .filter((c) => c.isLive)
+      .forEach((c) => {
+        if (!c.recipientId || !recipientIds.includes(c.recipientId)) return;
+        this.sendMessage(message, c);
+      });
   }
 
   sendFile(file: File, connection: RtcConnection) {
+    if (connection.isDead) return;
     let offset = 0;
     const chunkSize = 16 * 1024; // 16KB
     const reader = new FileReader();
@@ -287,15 +318,11 @@ export class RtcNetwork extends RtcEventListener {
     reader.readAsArrayBuffer(file);
 
     const sendChunk = () => {
-      if (connection.isDead) {
-        return;
-      }
+      if (connection.isDead) return;
       const slice = file.slice(offset, offset + chunkSize);
       const chunkReader = new FileReader();
       chunkReader.onload = () => {
-        if (connection.isDead || !connection.channel) {
-          return;
-        }
+        if (connection.isDead || !connection.channel) return;
         this.sendMessage(
           {
             meta: {
@@ -312,18 +339,26 @@ export class RtcNetwork extends RtcEventListener {
         offset += chunkSize;
         if (offset < file.size) {
           sendChunk();
+          return;
         }
+        this.emit(
+          {
+            type: RtcNetworkEventType.MESSAGE_SENT_DATA,
+            message: { from: this.id, data: file },
+          },
+          connection,
+        );
       };
       chunkReader.readAsArrayBuffer(slice);
     };
   }
 
   sendFileToRecipients(file: File, recipientIds: string[]) {
-    this.connections.forEach((c) => {
-      if (!c.recipientId || !recipientIds.includes(c.recipientId)) {
-        return;
-      }
-      this.sendFile(file, c);
-    });
+    this.connections
+      .filter((c) => c.isLive)
+      .forEach((c) => {
+        if (!c.recipientId || !recipientIds.includes(c.recipientId)) return;
+        this.sendFile(file, c);
+      });
   }
 }

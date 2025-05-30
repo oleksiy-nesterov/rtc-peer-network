@@ -55,26 +55,21 @@ export const useRtcNetwork = () => {
   return ctx;
 };
 
-export const useRtcNetworkMessageHistory = (connectionId?: string, historyLength: number = 5) => {
+export const useRtcNetworkMessageHistory = (connectionId?: string, historyLength: number = 10) => {
   const { network } = useRtcNetwork();
   const [eventHistory, setEventHistory] = useState<RtcNetworkConnectionEventDetail[]>([]);
 
   useEffect(() => {
     const controller = new AbortController();
     const omMessage = (event: RtcNetworkConnectionEvent) => {
-      if (!event.detail) {
-        return;
-      }
-      if (connectionId && connectionId !== event.detail.connectionId) {
-        return;
-      }
+      if (!event.detail || (connectionId && connectionId !== event.detail.connectionId)) return;
       setEventHistory((prev) => {
         return [...prev.slice(-historyLength + 1), event.detail];
       });
     };
 
-    [RtcNetworkEventType.CONNECTION_MESSAGE_WITH_DATA].forEach((event) =>
-      network.on(event, omMessage, { signal: controller.signal }),
+    [RtcNetworkEventType.MESSAGE_RECEIVED_DATA, RtcNetworkEventType.MESSAGE_SENT_DATA].forEach(
+      (event) => network.on(event, omMessage, { signal: controller.signal }),
     );
 
     return () => {

@@ -28,7 +28,7 @@ export const handleMessage = (
 
   network.emit(
     {
-      type: RtcNetworkEventType.CONNECTION_MESSAGE,
+      type: RtcNetworkEventType.MESSAGE_RECEIVED,
       message: message,
     },
     connections,
@@ -59,7 +59,7 @@ export const handleMessage = (
   // custom message
   network.emit(
     {
-      type: RtcNetworkEventType.CONNECTION_MESSAGE_WITH_DATA,
+      type: RtcNetworkEventType.MESSAGE_RECEIVED_DATA,
       message: message,
     },
     connections,
@@ -71,18 +71,15 @@ const handleOfferMessage = (
   network: RtcNetwork,
   connections: RtcConnection[],
 ) => {
-  if (network.getConnectionByRecipientId(message.from)) {
-    return;
-  }
+  const c = network.getConnectionByRecipientId(message.from);
+  if (c?.isLive) return;
   if (connections.length) {
     connections.forEach((originConnection) => {
       network
         .createConnectionByRemoteOffer(message.from, message.meta.offer)
         .then((newConnection) => {
           // forward back Answer by origin connection
-          if (!newConnection || originConnection.isDead) {
-            return;
-          }
+          if (!newConnection || originConnection.isDead) return;
           network.sendMessage(
             {
               ...network.getSignalMessage(newConnection),
@@ -107,16 +104,13 @@ const handleRecipientsMessage = (
   connections: RtcConnection[],
 ) => {
   message.meta.recipients.forEach((recipientId) => {
-    if (recipientId === network.id || network.getConnectionByRecipientId(recipientId)) {
-      return;
-    }
+    if (recipientId === network.id || network.getConnectionByRecipientId(recipientId)) return;
+
     connections.forEach((originConnection) => {
       // if no connection, create a connection and forward local offer
       // forward back by origin connection
       network.createConnectionWithLocalOffer().then((newConnection) => {
-        if (!newConnection || originConnection.isDead) {
-          return;
-        }
+        if (!newConnection || originConnection.isDead) return;
         network.sendMessage(
           {
             ...network.getSignalMessage(newConnection),
@@ -150,9 +144,7 @@ const handleFileMessage = (
 
   const transfer = network.fileTransfers[key];
 
-  if (!transfer) {
-    return;
-  }
+  if (!transfer) return;
 
   transfer.buffers.push(fileChunk);
   transfer.size += fileChunk.byteLength;
@@ -170,7 +162,7 @@ const handleFileMessage = (
     delete network.fileTransfers[key];
     network.emit(
       {
-        type: RtcNetworkEventType.CONNECTION_MESSAGE_WITH_DATA,
+        type: RtcNetworkEventType.MESSAGE_RECEIVED_DATA,
         message: fileMessage,
       },
       connections,

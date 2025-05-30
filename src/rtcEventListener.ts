@@ -8,8 +8,10 @@ export enum RtcNetworkEventType {
   CONNECTION_CREATED_WITH_LOCAL_OFFER = 'connection-created-with-local-offer',
   CONNECTION_CREATED_BY_REMOTE_OFFER = 'connection-created-by-remote-offer',
   CONNECTION_APPLIED_REMOTE_ANSWER = 'connection-applied-remote-answer',
-  CONNECTION_MESSAGE = 'connection-message',
-  CONNECTION_MESSAGE_WITH_DATA = 'connection-message-with-data',
+  MESSAGE_RECEIVED = 'message-received',
+  MESSAGE_RECEIVED_DATA = 'message-received-data',
+  MESSAGE_SENT = 'message-sent',
+  MESSAGE_SENT_DATA = 'message-sent-data',
   CHANNEL_OPENED = 'channel-opened',
   CHANNEL_CLOSED = 'channel-closed',
   DESTROY = 'destroy',
@@ -17,10 +19,10 @@ export enum RtcNetworkEventType {
 
 export type RtcNetworkConnectionEventDetail = {
   type: RtcNetworkEventType;
-  eventDate: string;
+  eventDate: Date;
   connectionId?: string;
   recipientId?: string;
-  message?: RtcMessage;
+  message?: Omit<RtcMessage, 'to'> & { to?: string };
 };
 
 export type RtcNetworkConnectionEvent = CustomEvent<RtcNetworkConnectionEventDetail>;
@@ -72,7 +74,7 @@ class RtcEventListener {
     eventData: Omit<RtcNetworkConnectionEventDetail, 'connectionId' | 'eventDate'>,
     connection?: RtcConnection | RtcConnection[],
   ) {
-    const date = new Date().toISOString();
+    const date = new Date();
     (Array.isArray(connection) ? connection : [connection]).forEach((c) => {
       if (c) c.updatedAt = date;
       return this.eventTarget.dispatchEvent(

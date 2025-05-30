@@ -5,7 +5,16 @@ import { BlobImage } from './BlobImage';
 import { Details } from './Details';
 import { ImageButton } from './ImageButton';
 import { InputWithButton } from './InputWithButton';
+import { RtcNetworkEventType } from '@/rtcEventListener';
 import { useRtcNetworkMessageHistory } from '@/rtcNetworkProvider';
+
+const dateOptions: Intl.DateTimeFormatOptions = {
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hour: '2-digit',
+  minute: '2-digit',
+};
 
 const styles = {
   container: {
@@ -19,6 +28,8 @@ const styles = {
     borderRadius: 'var(--radius-2)',
     flex: 1,
     boxSizing: 'border-box',
+    padding: 'var(--space-3)',
+    paddingRight: 'var(--space-5)',
   },
   flex1: {
     flex: 1,
@@ -27,7 +38,6 @@ const styles = {
 
 type ConnectionProps = {
   id: string;
-  senderId?: string;
   recipientId?: string;
   connectionState?: string;
   signalingState?: string;
@@ -41,7 +51,6 @@ type ConnectionProps = {
 export const Connection = (props: ConnectionProps) => {
   const {
     id,
-    senderId = '-',
     recipientId = '-',
     connectionState,
     signalingState,
@@ -83,7 +92,6 @@ export const Connection = (props: ConnectionProps) => {
           <Details
             items={[
               { label: 'Connection Id', value: id },
-              { label: 'Sender', value: senderId },
               { label: 'Recipient', value: recipientId },
               {
                 label: 'State',
@@ -135,15 +143,24 @@ export const Connection = (props: ConnectionProps) => {
                 .slice()
                 .reverse()
                 .map((event) => (
-                  <Text key={`${event.eventDate}-${event.type}-${id}`} size="1" as="div">
-                    <code style={{ wordBreak: 'break-word' }}>
-                      {event.eventDate} &nbsp;
+                  <Text mb="3" key={`${event.eventDate}-${event.type}-${id}`} size="1" as="div">
+                    <code
+                      style={{
+                        wordBreak: 'break-word',
+                        display: 'block',
+                        textAlign:
+                          event.type === RtcNetworkEventType.MESSAGE_SENT_DATA ? 'right' : 'left',
+                      }}
+                    >
+                      <b>
+                        {event.type === RtcNetworkEventType.MESSAGE_SENT_DATA
+                          ? 'You'
+                          : event.message?.from}
+                      </b>{' '}
+                      {event.eventDate.toLocaleString('de-DE', dateOptions)}
+                      <br />
                       {event.message?.data instanceof File ? (
-                        <BlobImage
-                          file={event.message?.data}
-                          width="150"
-                          style={{ verticalAlign: 'top' }}
-                        />
+                        <BlobImage file={event.message?.data} width="150" />
                       ) : (
                         JSON.stringify(event.message?.data)
                       )}

@@ -12,7 +12,6 @@ export const COMPRESS_SIGNAL_DICTIONARY_v1 = new TextEncoder().encode(
     'RTP',
     'SAVPF',
     'WMS',
-    'BUNDLE',
     'udp',
     'typ',
     'host',
@@ -37,11 +36,14 @@ export const COMPRESS_SIGNAL_DICTIONARY_v1 = new TextEncoder().encode(
     'a=mid:',
     'a=sctp-port:',
     'a=max-message-size:',
+    'a=extmap-allow-mixed',
     'a=group:BUNDLE',
+    'a=msid-semantic:',
     'a=sendrecv',
     'a=recvonly',
     'a=rtcp:',
     'a=rtpmap:',
+    'a=setup:actpass',
     'a=fmtp:',
     'from',
     'to',
@@ -58,4 +60,4 @@ export const FILE_TRANSFER_TIMEOUT = 30000; // 30 seconds
 
 export const CANDIDATES_FALLBACK_TIMEOUT = 3000;
 
-export const AUTOCONNENT_TIMEOUT = 20000;
+export const RECONNECT_TIMEOUT = 20000;
