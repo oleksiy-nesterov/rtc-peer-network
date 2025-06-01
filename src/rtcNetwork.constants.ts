@@ -61,3 +61,5 @@ export const FILE_TRANSFER_TIMEOUT = 30000; // 30 seconds
 export const CANDIDATES_FALLBACK_TIMEOUT = 3000;
 
 export const RECONNECT_TIMEOUT = 20000;
+
+export const CONNECTION_TIMEOUT = 60000; // 60 seconds

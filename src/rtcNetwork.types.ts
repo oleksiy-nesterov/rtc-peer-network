@@ -1,6 +1,5 @@
 export type RtcNetworkConfig = {
   id?: string;
-  channelId?: string;
   iceServers?: RTCIceServer[];
 };
 

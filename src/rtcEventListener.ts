@@ -1,24 +1,29 @@
 import RtcConnection from './rtcConnection';
 import { RtcMessage } from './rtcNetwork.types';
 
-export enum RtcNetworkEventType {
+export enum RtcConnectionEventType {
   CONNECTION_CHANGED = 'connection-changed',
-  CONNECTION_CLOSED = 'connection-closed',
-  CONNECTION_CREATED = 'connection-created',
-  CONNECTION_CREATED_WITH_LOCAL_OFFER = 'connection-created-with-local-offer',
-  CONNECTION_CREATED_BY_REMOTE_OFFER = 'connection-created-by-remote-offer',
-  CONNECTION_APPLIED_REMOTE_ANSWER = 'connection-applied-remote-answer',
-  MESSAGE_RECEIVED = 'message-received',
-  MESSAGE_RECEIVED_DATA = 'message-received-data',
-  MESSAGE_SENT = 'message-sent',
-  MESSAGE_SENT_DATA = 'message-sent-data',
-  CHANNEL_OPENED = 'channel-opened',
-  CHANNEL_CLOSED = 'channel-closed',
+  CONNECTION_OPENED = 'connection-opened',
+  CONNECTION_DESTROYED = 'connection-destroyed',
+  CONNECTION_CHANNEL_OPENED = 'connection-channel-opened',
+  CONNECTION_CHANNEL_CLOSED = 'connection-channel-closed',
+  CONNECTION_MESSAGE_RECEIVED = 'connection-message-received',
+  CONNECTION_MESSAGE_SENT = 'connection-message-sent',
+}
+
+export enum RtcNetworkEventType {
+  RECEIVED_DATA = 'received-data',
+  SENT_DATA = 'sent-data',
+  LOCAL_OFFER_INIT_CONNECTION = 'local-offer-init-connection',
+  REMOTE_OFFER_INIT_CONNECTION = 'remote-offer-init-connection',
+  REMOTE_ANSWER_APPLIED = 'remote-answer-applied',
   DESTROY = 'destroy',
 }
 
+export type RtcEventType = RtcNetworkEventType | RtcConnectionEventType;
+
 export type RtcNetworkConnectionEventDetail = {
-  type: RtcNetworkEventType;
+  type: RtcEventType;
   eventDate: Date;
   connectionId?: string;
   recipientId?: string;
@@ -31,13 +36,13 @@ class RtcEventListener {
   private eventTarget = new EventTarget();
 
   private listeners = new Set<{
-    type: RtcNetworkEventType;
+    type: RtcEventType;
     listener: (event: RtcNetworkConnectionEvent) => void;
     options?: AddEventListenerOptions;
   }>();
 
   addEventListener(
-    type: RtcNetworkEventType,
+    type: RtcEventType,
     listener: (event: RtcNetworkConnectionEvent) => void,
     options?: AddEventListenerOptions,
   ) {
@@ -47,10 +52,7 @@ class RtcEventListener {
 
   on = this.addEventListener.bind(this);
 
-  removeEventListener(
-    type: RtcNetworkEventType,
-    listener: (event: RtcNetworkConnectionEvent) => void,
-  ) {
+  removeEventListener(type: RtcEventType, listener: (event: RtcNetworkConnectionEvent) => void) {
     this.eventTarget.removeEventListener(type, listener as EventListener);
     this.listeners.forEach((entry) => {
       if (entry.type === type && entry.listener === listener) {
@@ -71,23 +73,28 @@ class RtcEventListener {
   offAll = this.removeAllEventListeners.bind(this);
 
   emit(
-    eventData: Omit<RtcNetworkConnectionEventDetail, 'connectionId' | 'eventDate'>,
+    eventData: Omit<RtcNetworkConnectionEventDetail, 'connectionId' | 'eventDate' | 'type'> & {
+      type: RtcEventType | RtcEventType[];
+    },
     connection?: RtcConnection | RtcConnection[],
   ) {
     const date = new Date();
-    (Array.isArray(connection) ? connection : [connection]).forEach((c) => {
+    (Array.isArray(connection) ? connection : [connection]).filter(Boolean).forEach((c) => {
       if (c) c.updatedAt = date;
-      return this.eventTarget.dispatchEvent(
-        new CustomEvent<RtcNetworkConnectionEventDetail>(eventData.type, {
-          detail: {
-            ...eventData,
-            type: eventData.type,
-            connectionId: c?.id,
-            recipientId: c?.recipientId,
-            eventDate: date,
-          },
-        }),
-      );
+      const { type, ...rest } = eventData;
+      (Array.isArray(type) ? type : [type]).forEach((eventType) => {
+        this.eventTarget.dispatchEvent(
+          new CustomEvent<RtcNetworkConnectionEventDetail>(eventType, {
+            detail: {
+              ...rest,
+              type: eventType,
+              connectionId: c?.id,
+              recipientId: c?.recipientId,
+              eventDate: date,
+            },
+          }),
+        );
+      });
     });
   }
 }

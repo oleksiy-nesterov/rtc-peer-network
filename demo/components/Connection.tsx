@@ -149,11 +149,11 @@ export const Connection = (props: ConnectionProps) => {
                         wordBreak: 'break-word',
                         display: 'block',
                         textAlign:
-                          event.type === RtcNetworkEventType.MESSAGE_SENT_DATA ? 'right' : 'left',
+                          event.type === RtcNetworkEventType.SENT_DATA ? 'right' : 'left',
                       }}
                     >
                       <b>
-                        {event.type === RtcNetworkEventType.MESSAGE_SENT_DATA
+                        {event.type === RtcNetworkEventType.SENT_DATA
                           ? 'You'
                           : event.message?.from}
                       </b>{' '}

@@ -35,7 +35,7 @@ export const Demo = () => {
         description: 'Are you sure you want to close this connection?',
         actionLabel: 'Close Connection',
         onAction: () => {
-          network.closeConnectionById(id);
+          network.getConnectionById(id)?.destroy();
         },
       });
       setIsAlert(true);

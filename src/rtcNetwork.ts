@@ -1,4 +1,3 @@
-import { decode } from 'cbor-x';
 import RtcConnection from './rtcConnection';
 import RtcEventListener, { RtcNetworkEventType } from './rtcEventListener';
 import { RECONNECT_TIMEOUT, DEFAULT_STUN } from './rtcNetwork.constants';
@@ -22,7 +21,6 @@ import { handleMessage } from './rtcNetworkMessageHandler';
 
 export class RtcNetwork extends RtcEventListener {
   readonly id: string;
-  readonly channelId: string;
   connections: RtcConnection[] = [];
   fileTransfers: Record<string, RtcFileTransfer> = {};
   private readonly iceServers?: RTCIceServer[];
@@ -32,7 +30,6 @@ export class RtcNetwork extends RtcEventListener {
   constructor(config: RtcNetworkConfig = {}) {
     super();
     this.id = config.id || generateName();
-    this.channelId = config.channelId || 'dataChannel';
     this.iceServers = [
       { urls: DEFAULT_STUN },
       ...(config.iceServers || []).filter((v) => v.urls !== DEFAULT_STUN),
@@ -41,8 +38,9 @@ export class RtcNetwork extends RtcEventListener {
   }
 
   destroy() {
+    if (this.destroyed) return;
+
     clearTimeout(this.reconnectTimeoutId);
-    this.emit({ type: RtcNetworkEventType.DESTROY });
     this.offAll();
     Object.entries(this.fileTransfers).forEach(([key, transfer]) => {
       clearTimeout(transfer.timeoutId);
@@ -52,6 +50,7 @@ export class RtcNetwork extends RtcEventListener {
     this.connections.forEach((c) => c.destroy());
     this.connections = [];
     this.destroyed = true;
+    this.emit({ type: RtcNetworkEventType.DESTROY });
   }
 
   get isDestroyed() {
@@ -68,29 +67,6 @@ export class RtcNetwork extends RtcEventListener {
       this.shareRecipients(this.connections);
       this.reconnect();
     }, RECONNECT_TIMEOUT);
-  }
-
-  private onMessage(message: RtcMessage, connection?: RtcConnection) {
-    handleMessage(message, this, connection);
-  }
-
-  private setupChannel(c: RtcConnection) {
-    if (!c.channel) {
-      c.channel = c.peer.createDataChannel(this.channelId);
-    }
-    c.channel.binaryType = 'arraybuffer';
-    c.channel.onmessage = (event) => {
-      const message = decode(new Uint8Array(event.data));
-      if (message) {
-        this.onMessage(message, c);
-      }
-    };
-    c.channel.onopen = () => {
-      this.emit({ type: RtcNetworkEventType.CHANNEL_OPENED }, c);
-    };
-    c.channel.onclose = () => {
-      this.emit({ type: RtcNetworkEventType.CHANNEL_CLOSED }, c);
-    };
   }
 
   private shareRecipients(connection: RtcConnection | RtcConnection[]) {
@@ -124,57 +100,27 @@ export class RtcNetwork extends RtcEventListener {
     return c || null;
   }
 
-  closeConnection(c: RtcConnection) {
-    this.emit({ type: RtcNetworkEventType.CONNECTION_CLOSED }, c);
-    c.destroy();
-    this.connections = this.connections.filter((connection) => connection.id !== c.id);
-  }
-
-  closeConnectionById(id: string) {
-    const c = this.getConnectionById(id);
-    if (!c) return;
-    this.closeConnection(c);
-  }
-
   createConnection(recipientId?: string): RtcConnection {
-    const c = new RtcConnection(this.id, recipientId, this.iceServers);
+    const c = new RtcConnection(this.id, {
+      recipientId,
+      iceServers: this.iceServers,
+      onEvent: (eventType, c, message) => {
+        this.emit({ type: eventType, message: message as never }, c);
+      },
+      onDestroy: (c) => {
+        this.connections = this.connections.filter((connection) => connection.id !== c.id);
+      },
+      onConnect: (c) => {
+        if (c.recipientId) {
+          this.reconnect();
+          this.shareRecipients(c);
+        }
+      },
+      onMessage: (message, c) => {
+        handleMessage(message as RtcMessage, this, c);
+      },
+    });
     this.connections.push(c);
-
-    if (!recipientId) {
-      this.setupChannel(c);
-    } else {
-      c.peer.ondatachannel = ({ channel }) => {
-        c.channel = channel;
-        this.setupChannel(c);
-      };
-    }
-
-    c.peer.onconnectionstatechange = () => {
-      if (c.isDead) {
-        this.closeConnection(c);
-        return;
-      }
-      if (c.recipientId && c.peer.connectionState === 'connected') {
-        this.shareRecipients(c);
-        this.reconnect();
-      }
-      this.emit({ type: RtcNetworkEventType.CONNECTION_CHANGED }, c);
-    };
-
-    c.peer.oniceconnectionstatechange =
-      c.peer.onicegatheringstatechange =
-      c.peer.onsignalingstatechange =
-        () => {
-          if (c.isDead) {
-            this.closeConnection(c);
-            return;
-          }
-          this.emit({ type: RtcNetworkEventType.CONNECTION_CHANGED }, c);
-        };
-
-    this.emit({ type: RtcNetworkEventType.CONNECTION_CREATED }, c);
-    this.reconnect();
-
     return c;
   }
 
@@ -184,9 +130,7 @@ export class RtcNetwork extends RtcEventListener {
       const offer = await c.peer.createOffer();
       await c.peer.setLocalDescription(offer);
       await waitLocalDescription(c.peer);
-
-      this.emit({ type: RtcNetworkEventType.CONNECTION_CREATED_WITH_LOCAL_OFFER }, c);
-
+      this.emit({ type: RtcNetworkEventType.LOCAL_OFFER_INIT_CONNECTION }, c);
       return c;
     } catch {
       return null;
@@ -204,9 +148,7 @@ export class RtcNetwork extends RtcEventListener {
       const answer = await c.peer.createAnswer();
       await c.peer.setLocalDescription(answer);
       await waitLocalDescription(c.peer);
-
-      this.emit({ type: RtcNetworkEventType.CONNECTION_CREATED_BY_REMOTE_OFFER }, c);
-
+      this.emit({ type: RtcNetworkEventType.REMOTE_OFFER_INIT_CONNECTION }, c);
       return c;
     } catch {
       return null;
@@ -227,16 +169,14 @@ export class RtcNetwork extends RtcEventListener {
     if (liveConnection) {
       // If there is already a live connection with this recipient, do not apply answer
       // just close a duplicate connection
-      this.closeConnection(c);
+      c.destroy();
       return false;
     }
 
     c.recipientId = recipientId;
     const answer = new RTCSessionDescription({ type: 'answer', sdp: answerSdp });
     await c.peer.setRemoteDescription(answer);
-
-    this.emit({ type: RtcNetworkEventType.CONNECTION_APPLIED_REMOTE_ANSWER }, c);
-
+    this.emit({ type: RtcNetworkEventType.REMOTE_ANSWER_APPLIED }, c);
     return true;
   }
 
@@ -265,7 +205,7 @@ export class RtcNetwork extends RtcEventListener {
   }
 
   dropMessage(message: RtcMessage) {
-    this.onMessage(message);
+    handleMessage(message, this);
   }
 
   dropMessageStr(data: string) {
@@ -282,12 +222,8 @@ export class RtcNetwork extends RtcEventListener {
       data: isPartialRtcMessage(message) ? message.data : message,
     };
     connection.send(preparedMessage);
-    this.emit({ type: RtcNetworkEventType.MESSAGE_SENT, message: preparedMessage }, connection);
     if (preparedMessage.data) {
-      this.emit(
-        { type: RtcNetworkEventType.MESSAGE_SENT_DATA, message: preparedMessage },
-        connection,
-      );
+      this.emit({ type: RtcNetworkEventType.SENT_DATA, message: preparedMessage }, connection);
     }
   }
 
@@ -343,7 +279,7 @@ export class RtcNetwork extends RtcEventListener {
         }
         this.emit(
           {
-            type: RtcNetworkEventType.MESSAGE_SENT_DATA,
+            type: RtcNetworkEventType.SENT_DATA,
             message: { from: this.id, data: file },
           },
           connection,

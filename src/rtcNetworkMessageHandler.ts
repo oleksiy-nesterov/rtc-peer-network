@@ -19,20 +19,11 @@ export const handleMessage = (
   network: RtcNetwork,
   connection?: RtcConnection,
 ) => {
-  let connections: RtcConnection[];
-  if (connection) {
-    connections = [connection];
-  } else {
-    connections = network.connections.filter((connection) => connection.recipientId === message.to);
-  }
-
-  network.emit(
-    {
-      type: RtcNetworkEventType.MESSAGE_RECEIVED,
-      message: message,
-    },
-    connections,
-  );
+  const connections = (
+    connection
+      ? [connection]
+      : network.connections.filter((connection) => connection.recipientId === message.to)
+  ).filter(Boolean);
 
   if (message.to && message.to !== network.id) {
     // forward message to recipient
@@ -56,10 +47,9 @@ export const handleMessage = (
     return;
   }
 
-  // custom message
   network.emit(
     {
-      type: RtcNetworkEventType.MESSAGE_RECEIVED_DATA,
+      type: RtcNetworkEventType.RECEIVED_DATA,
       message: message,
     },
     connections,
@@ -72,7 +62,8 @@ const handleOfferMessage = (
   connections: RtcConnection[],
 ) => {
   const c = network.getConnectionByRecipientId(message.from);
-  if (c?.isLive) return;
+  if (c) return;
+
   if (connections.length) {
     connections.forEach((originConnection) => {
       network
@@ -162,7 +153,7 @@ const handleFileMessage = (
     delete network.fileTransfers[key];
     network.emit(
       {
-        type: RtcNetworkEventType.MESSAGE_RECEIVED_DATA,
+        type: RtcNetworkEventType.RECEIVED_DATA,
         message: fileMessage,
       },
       connections,

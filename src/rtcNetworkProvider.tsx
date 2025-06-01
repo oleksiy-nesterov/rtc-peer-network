@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
 import {
+  RtcConnectionEventType,
   RtcNetworkConnectionEvent,
   RtcNetworkConnectionEventDetail,
   RtcNetworkEventType,
@@ -34,11 +35,8 @@ export const RtcNetworkProvider = ({ children, config }: RtcNetworkProviderProps
     network.on(RtcNetworkEventType.DESTROY, destroy);
 
     [
-      RtcNetworkEventType.CONNECTION_CREATED,
-      RtcNetworkEventType.CONNECTION_CHANGED,
-      RtcNetworkEventType.CONNECTION_CLOSED,
-      RtcNetworkEventType.CHANNEL_OPENED,
-      RtcNetworkEventType.CHANNEL_CLOSED,
+      RtcConnectionEventType.CONNECTION_CHANGED,
+      RtcConnectionEventType.CONNECTION_DESTROYED,
     ].forEach((event) => network.on(event, update));
 
     return () => {
@@ -68,7 +66,7 @@ export const useRtcNetworkMessageHistory = (connectionId?: string, historyLength
       });
     };
 
-    [RtcNetworkEventType.MESSAGE_RECEIVED_DATA, RtcNetworkEventType.MESSAGE_SENT_DATA].forEach(
+    [RtcNetworkEventType.RECEIVED_DATA, RtcNetworkEventType.SENT_DATA].forEach(
       (event) => network.on(event, omMessage, { signal: controller.signal }),
     );
 
