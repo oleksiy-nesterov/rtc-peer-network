@@ -121,7 +121,7 @@ export const Demo = () => {
           onNewConnectionWithSignal={newConnectionWithSignal}
           onConfirmConnectionBySignal={confirmConnectionBySignal}
         />
-        <ScrollArea className="flex-1 p-2">
+        <ScrollArea className="flex-1 p-2 overflow-y-scroll">
           <div className="flex flex-col flex-1 gap-2">
             {network.connections.map((connection: RtcConnection) => {
               const {
