@@ -1,15 +1,20 @@
-import { Button, Flex, FlexProps, TextField } from '@radix-ui/themes';
-import { Form } from 'radix-ui';
-import React, { ChangeEvent, useState } from 'react';
+import { zodResolver } from '@hookform/resolvers/zod';
+import React, { useCallback, useMemo } from 'react';
+import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
+import { z } from 'zod';
+import { Button } from '@/shadcn/ui/button';
+import { Form, FormControl, FormField, FormItem } from '@/shadcn/ui/form';
+import { Input } from '@/shadcn/ui/input';
 
-type InputWithButtonProps = Omit<FlexProps, 'onInput'> & {
+type InputWithButtonProps = {
   value?: string;
   placeholder?: string;
   maxLength?: number;
   buttonLabel?: string;
   autoClear?: boolean;
   icon?: React.ReactNode;
-  onInput: (value: string) => void;
+  onSubmit: (value: string) => void;
   children?: React.ReactNode;
 };
 
@@ -21,42 +26,75 @@ export const InputWithButton = (props: InputWithButtonProps) => {
     maxLength = 200,
     autoClear = true,
     icon,
-    onInput,
+    onSubmit,
     children,
-    ...restProps
   } = props;
 
-  const [currentValue, setCurrentValue] = useState(value || '');
+  const scheme = useMemo(
+    () =>
+      z.object({
+        text: z
+          .string()
+          .min(3, {
+            message: 'Text must be at least 3 characters.',
+          })
+          .max(maxLength, {
+            message: `Text must not be longer than ${maxLength} characters.`,
+          }),
+      }),
+    [maxLength],
+  );
 
-  const change = (e: ChangeEvent<HTMLInputElement>) => {
-    setCurrentValue(e.target.value);
-  };
+  const form = useForm<z.infer<typeof scheme>>({
+    resolver: zodResolver(scheme),
+    defaultValues: {
+      text: value || '',
+    },
+  });
 
-  const input = () => {
-    onInput(currentValue);
-    if (autoClear) {
-      setCurrentValue('');
-    }
-  };
+  const handleSubmit = useCallback(
+    (data: z.infer<typeof scheme>) => {
+      onSubmit?.(data.text);
+      if (autoClear) {
+        form.setValue('text', '');
+      }
+    },
+    [autoClear, form, onSubmit],
+  );
+
+  const handleInvalid = useCallback((errors: { text?: { message?: string } }) => {
+    const firstError = errors.text?.message;
+    if (firstError) toast.error(firstError);
+  }, []);
 
   return (
-    <Form.Root>
-      <Flex align="center" gap="2" {...restProps}>
-        <TextField.Root
-          maxLength={maxLength}
-          placeholder={placeholder}
-          value={currentValue}
-          onChange={change}
-          onSubmit={input}
-          style={{ flex: 1 }}
-        >
-          {icon ? <TextField.Slot>{icon}</TextField.Slot> : null}
-        </TextField.Root>
-        <Button onClick={input} disabled={!currentValue}>
-          {buttonLabel}
-        </Button>
+    <Form {...form}>
+      <form
+        onSubmit={form.handleSubmit(handleSubmit, handleInvalid)}
+        className="flex w-full items-center gap-2"
+      >
+        <FormField
+          control={form.control}
+          name="text"
+          render={({ field }) => (
+            <FormItem className="relative flex flex-1 items-center">
+              <FormControl>
+                <Input
+                  placeholder={placeholder}
+                  maxLength={maxLength}
+                  {...field}
+                  className={`flex-1 ${icon ? 'pl-10' : ''}`}
+                />
+              </FormControl>
+              <div className="absolute left-2 text-xs transform-[scale(0.7)] pointer-events-none select-none text-muted-foreground">
+                {icon}
+              </div>
+            </FormItem>
+          )}
+        />
+        <Button variant="secondary">{buttonLabel}</Button>
         {children}
-      </Flex>
-    </Form.Root>
+      </form>
+    </Form>
   );
 };

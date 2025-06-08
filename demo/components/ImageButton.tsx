@@ -1,6 +1,6 @@
-import { Button } from '@radix-ui/themes';
 import { useCallback } from 'react';
 import { convertImageToWebP } from '../utils/images';
+import { Button } from '@/shadcn/ui/button';
 
 type ImageButtonProps = {
   label?: string;

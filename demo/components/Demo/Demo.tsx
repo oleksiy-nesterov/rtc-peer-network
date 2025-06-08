@@ -1,17 +1,17 @@
-import './styles.css';
-import { Flex, ScrollArea } from '@radix-ui/themes';
+import RtcConnection from '@rtc/rtcConnection';
+import { useRtcNetwork } from '@rtc/rtcNetworkProvider';
 import React, { useCallback, useState } from 'react';
 
-import { useSpinnerOverlay } from '../../providers/SpinnerProvider';
+import { useSpinnerOverlay } from '../../providers/SpinnerOverlayProvider';
 import { Alert, AlertProps } from '../Alert';
-import { Connection } from '../Connection';
+import { AlertQr, AlertQrProps } from '../AlertQr';
+import { Connection } from '../Connection/Connection';
 import { Footer } from '../Footer';
 import { Header } from '../Header';
 
 import { ImageButton } from '../ImageButton';
-import { QrDialog, QrDialogProps } from '../QrDialog';
-import { TextAreaDialog, TextAreaDialogProps } from '../TextAreaDialog';
-import { useRtcNetwork } from '@/rtcNetworkProvider';
+import { PromptText, PromptTextProps } from '../PromptText';
+import { ScrollArea, ScrollBar } from '@/shadcn/ui/scroll-area';
 
 export const Demo = () => {
   const { network } = useRtcNetwork();
@@ -20,13 +20,12 @@ export const Demo = () => {
   const [isAlert, setIsAlert] = useState(false);
   const [alertProps, setAlertProps] = useState<Omit<AlertProps, 'isOpen' | 'onOpenChange'>>();
 
-  const [isTextAreaDialog, setIsTextAreaDialog] = useState(false);
-  const [textAreaDialogProps, setTextAreaDialogProps] =
-    useState<Omit<TextAreaDialogProps, 'isOpen' | 'onOpenChange'>>();
+  const [isAlertQr, setIsAlertQr] = useState(false);
+  const [alertQrProps, setAlertQrProps] = useState<Omit<AlertQrProps, 'isOpen' | 'onOpenChange'>>();
 
-  const [isQrDialog, setIsQrDialog] = useState(false);
-  const [qrDialogProps, setQrDialogProps] =
-    useState<Omit<QrDialogProps, 'isOpen' | 'onOpenChange'>>();
+  const [isSignalPrompt, setIsSignalPrompt] = useState(false);
+  const [signalPromptProps, setSignalPromptProps] =
+    useState<Omit<PromptTextProps, 'isOpen' | 'onOpenChange'>>();
 
   const closeConnection = useCallback(
     (id: string) => {
@@ -48,18 +47,19 @@ export const Demo = () => {
       const connection = network.connections.find((c) => c.id === id);
       if (!connection) return;
 
-      setQrDialogProps({
+      setAlertQrProps({
         title: 'Signal message',
         description: 'Scan or copy the signal message on your device',
         value: network.getSignalMessageStr(connection),
       });
-      setIsQrDialog(true);
+      setIsAlertQr(true);
     },
     [network],
   );
 
   const applySignalMessage = useCallback(
-    (signal: string) => {
+    (signal?: string) => {
+      if (!signal) return;
       network.dropMessageStr(signal);
     },
     [network],
@@ -93,35 +93,37 @@ export const Demo = () => {
   }, [hideSpinner, network, showSignalMessage, showSpinner]);
 
   const newConnectionWithSignal = useCallback(() => {
-    setTextAreaDialogProps({
+    setSignalPromptProps({
       title: 'Use connection signal',
       description: 'Paste here connection signal from your device to create new connection',
       onApply: applySignalMessage,
+      breakMode: 'break-all',
     });
-    setIsTextAreaDialog(true);
+    setIsSignalPrompt(true);
   }, [applySignalMessage]);
 
   const confirmConnectionBySignal = useCallback(() => {
-    setTextAreaDialogProps({
+    setSignalPromptProps({
       title: 'Use connection signal',
       description: 'Paste here connection signal from your device to confirm connection',
       onApply: applySignalMessage,
+      breakMode: 'break-all',
     });
-    setIsTextAreaDialog(true);
+    setIsSignalPrompt(true);
   }, [applySignalMessage]);
 
   return (
     <>
-      <Flex height="100dvh" direction="column">
+      <div className="flex flex-col h-[100dvh]">
         <Header
           networkId={network.id}
           onNewConnection={newConnection}
           onNewConnectionWithSignal={newConnectionWithSignal}
           onConfirmConnectionBySignal={confirmConnectionBySignal}
         />
-        <ScrollArea type="always" scrollbars="vertical" className="scroll-area">
-          <Flex direction="column" gap="3" p="5">
-            {network.connections.map((connection) => {
+        <ScrollArea className="flex-1 p-2">
+          <div className="flex flex-col flex-1 gap-2">
+            {network.connections.map((connection: RtcConnection) => {
               const {
                 id,
                 updatedAt,
@@ -147,22 +149,19 @@ export const Demo = () => {
                 />
               );
             })}
-          </Flex>
+          </div>
+          <ScrollBar orientation="vertical" />
         </ScrollArea>
         {network.isLive ? (
           <Footer onSendMessage={sendBroadcastMessage}>
             <ImageButton onImage={sendBroadcastFile} />
           </Footer>
         ) : null}
-      </Flex>
+      </div>
 
-      <TextAreaDialog
-        isOpen={isTextAreaDialog}
-        onOpenChange={setIsTextAreaDialog}
-        {...textAreaDialogProps}
-      />
+      <PromptText isOpen={isSignalPrompt} onOpenChange={setIsSignalPrompt} {...signalPromptProps} />
 
-      <QrDialog isOpen={isQrDialog} onOpenChange={setIsQrDialog} {...qrDialogProps} />
+      <AlertQr isOpen={isAlertQr} onOpenChange={setIsAlertQr} {...alertQrProps} />
 
       <Alert isOpen={isAlert} onOpenChange={setIsAlert} {...alertProps} />
     </>

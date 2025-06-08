@@ -17,7 +17,7 @@ const RtcNetworkContext = createContext<RtcNetworkContextType | undefined>(undef
 
 type RtcNetworkProviderProps = {
   config?: RtcNetworkConfig;
-  children: React.ReactNode;
+  children: React.ReactNode | React.ReactNode[];
 };
 
 export const RtcNetworkProvider = ({ children, config }: RtcNetworkProviderProps) => {
@@ -66,8 +66,8 @@ export const useRtcNetworkMessageHistory = (connectionId?: string, historyLength
       });
     };
 
-    [RtcNetworkEventType.RECEIVED_DATA, RtcNetworkEventType.SENT_DATA].forEach(
-      (event) => network.on(event, omMessage, { signal: controller.signal }),
+    [RtcNetworkEventType.RECEIVED_DATA, RtcNetworkEventType.SENT_DATA].forEach((event) =>
+      network.on(event, omMessage, { signal: controller.signal }),
     );
 
     return () => {

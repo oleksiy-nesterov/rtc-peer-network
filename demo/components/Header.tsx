@@ -1,16 +1,14 @@
-import { SunIcon, MoonIcon } from '@radix-ui/react-icons';
+import { ChevronDownIcon, MoonIcon, SunIcon } from 'lucide-react';
+import { useThemeMode } from '../providers/ThemeModeProvider';
+import { Button } from '@/shadcn/ui/button';
 import {
-  Box,
-  Button,
   DropdownMenu,
-  Flex,
-  Heading,
-  IconButton,
-  Separator,
-  useThemeContext,
-} from '@radix-ui/themes';
-
-import { useThemeToggle } from '../providers/ThemeToggleProvider';
+  DropdownMenuContent,
+  DropdownMenuGroup,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/shadcn/ui/dropdown-menu';
+import { Separator } from '@/shadcn/ui/separator';
 
 type HeaderProps = {
   networkId: string;
@@ -20,45 +18,48 @@ type HeaderProps = {
 };
 
 export const Header = (props: HeaderProps) => {
-  const { accentColor } = useThemeContext();
-  const { appearance, toggle } = useThemeToggle();
+  const { mode, setMode } = useThemeMode();
+
+  const toggle = () => {
+    setMode(mode === 'light' ? 'dark' : 'light');
+  };
 
   const { networkId, onNewConnection, onNewConnectionWithSignal, onConfirmConnectionBySignal } =
     props;
 
   return (
     <>
-      <Flex justify="between" align="center" p="5" gap="3">
-        <Box>
-          <Heading as="h3" size="5" trim="both">
-            RTC Peer Network
-          </Heading>
+      <div className="flex justify-between items-center p-2">
+        <div>
+          <h3 className="font-semibold leading-none">RTC Peer Network</h3>
           {networkId}
-        </Box>
-        <Flex gap="3" align="center">
-          <DropdownMenu.Root>
-            <DropdownMenu.Trigger>
-              <Button variant="soft">
+        </div>
+        <div className="flex items-center gap-1.5">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="secondary">
                 Create Connection
-                <DropdownMenu.TriggerIcon />
+                <ChevronDownIcon />
               </Button>
-            </DropdownMenu.Trigger>
-            <DropdownMenu.Content>
-              <DropdownMenu.Item onClick={onNewConnection}>New Connection</DropdownMenu.Item>
-              <DropdownMenu.Item onClick={onNewConnectionWithSignal}>
-                Use Connection Signal
-              </DropdownMenu.Item>
-            </DropdownMenu.Content>
-          </DropdownMenu.Root>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuGroup>
+                <DropdownMenuItem onClick={onNewConnection}>New Connection</DropdownMenuItem>
+                <DropdownMenuItem onClick={onNewConnectionWithSignal}>
+                  Use Connection Signal
+                </DropdownMenuItem>
+              </DropdownMenuGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
 
           <Button onClick={onConfirmConnectionBySignal}>Confirm Connection</Button>
 
-          <IconButton variant="ghost" radius="full" ml="3" onClick={toggle}>
-            {appearance === 'dark' ? <MoonIcon /> : <SunIcon />}
-          </IconButton>
-        </Flex>
-      </Flex>
-      <Separator my="0" size="4" color={accentColor} />
+          <Button variant="ghost" className="rounded-full" onClick={toggle}>
+            {mode === 'dark' ? <MoonIcon /> : <SunIcon />}
+          </Button>
+        </div>
+      </div>
+      <Separator />
     </>
   );
 };

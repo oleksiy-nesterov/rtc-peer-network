@@ -5,8 +5,10 @@
     "jsxImportSource": "@emotion/react",
     "baseUrl": ".",
     "paths": {
-      "@/*": ["../src/*"],
+      "@rtc/*": ["../src/*"],
+      "@/shadcn/*": ["shadcn/*"]
     }
   },
   "include": ["."],
+  "references": [{ "path": "../src" }]
 }

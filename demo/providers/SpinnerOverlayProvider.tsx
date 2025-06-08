@@ -1,4 +1,3 @@
-import { ThemeProps } from '@radix-ui/themes';
 import React, { createContext, useState } from 'react';
 import { SpinnerOverlay } from '../components/SpinnerOverlay';
 
@@ -8,7 +7,7 @@ export const SpinnerOverlayContext = createContext<{
   isSpinnerShown: boolean;
 } | null>(null);
 
-type SpinnerOverlayProviderProps = ThemeProps & {
+type SpinnerOverlayProviderProps = {
   children: React.ReactNode;
 };
 

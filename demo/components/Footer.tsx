@@ -1,7 +1,7 @@
-import { EnvelopeClosedIcon } from '@radix-ui/react-icons';
-import { Separator, useThemeContext } from '@radix-ui/themes';
+import { MailOpen } from 'lucide-react';
 import React from 'react';
 import { InputWithButton } from './InputWithButton';
+import { Separator } from '@/shadcn/ui/separator';
 
 type FooterProps = {
   onSendMessage: (message: string) => void;
@@ -10,21 +10,20 @@ type FooterProps = {
 
 export const Footer = (props: FooterProps) => {
   const { onSendMessage, children } = props;
-  const { accentColor } = useThemeContext();
 
   return (
     <>
-      <Separator my="0" size="4" color={accentColor} />
-      <InputWithButton
-        onInput={onSendMessage}
-        placeholder="Send brodcast message..."
-        buttonLabel="Send"
-        icon={<EnvelopeClosedIcon />}
-        p="5"
-        gap="3"
-      >
-        {children}
-      </InputWithButton>
+      <Separator />
+      <div className="p-2">
+        <InputWithButton
+          onSubmit={onSendMessage}
+          placeholder="Send brodcast message..."
+          buttonLabel="Send"
+          icon={<MailOpen />}
+        >
+          {children}
+        </InputWithButton>
+      </div>
     </>
   );
 };

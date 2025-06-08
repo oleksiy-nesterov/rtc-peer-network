@@ -1,28 +1,37 @@
-import { DataList, Text } from '@radix-ui/themes';
 import { ReactNode } from 'react';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shadcn/ui/table';
 
 type DetailsProps = {
-  minLabelWidth?: string;
-  items: Array<{ label: string; value: ReactNode }>;
+  header?: ReactNode;
+  items: Array<{ label: ReactNode; value: ReactNode }>;
 };
 
 export const Details = (props: DetailsProps) => {
-  const { items, minLabelWidth = '88px' } = props;
+  const { items, header } = props;
 
   return (
-    <DataList.Root>
-      {items.map((item) => {
-        return (
-          <DataList.Item key={item.label}>
-            <DataList.Label minWidth={minLabelWidth}>{item.label}</DataList.Label>
-            <DataList.Value>
-              <Text size="1">
+    <Table>
+      {header ? (
+        <TableHeader>
+          <TableRow>
+            <TableHead colSpan={2} className="font-bold">
+              {header}
+            </TableHead>
+          </TableRow>
+        </TableHeader>
+      ) : null}
+      <TableBody>
+        {items.map((item, index) => {
+          return (
+            <TableRow key={typeof item.label === 'string' ? item.label : index}>
+              <TableCell className="font-medium align-middle">{item.label}</TableCell>
+              <TableCell className="text-right align-middle">
                 <code>{item.value}</code>
-              </Text>
-            </DataList.Value>
-          </DataList.Item>
-        );
-      })}
-    </DataList.Root>
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 };

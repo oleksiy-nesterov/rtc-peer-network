@@ -62,4 +62,4 @@ export const CANDIDATES_FALLBACK_TIMEOUT = 3000;
 
 export const RECONNECT_TIMEOUT = 20000;
 
-export const CONNECTION_TIMEOUT = 60000; // 60 seconds
+export const CONNECTION_TIMEOUT = 120000; // 2 minutes

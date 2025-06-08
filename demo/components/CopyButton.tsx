@@ -1,15 +1,19 @@
-import { CheckIcon, CopyIcon } from '@radix-ui/react-icons';
-import { IconButton, IconButtonProps, Tooltip } from '@radix-ui/themes';
-import { useCallback, useRef, useState } from 'react';
+import { CheckIcon, CopyIcon } from 'lucide-react';
+import { HTMLAttributes, useCallback, useMemo, useRef, useState } from 'react';
+import { cn } from '@/shadcn/lib/utils';
+import { Button } from '@/shadcn/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/shadcn/ui/tooltip';
 
-type CopyButtonProps = Omit<IconButtonProps, 'onClick'> & {
+type CopyButtonProps = {
   tooltip?: string;
   value?: string;
   onClick?: (value: string) => void;
+  buttonLabel?: string;
+  className?: HTMLAttributes<HTMLButtonElement>['className'];
 };
 
 export const CopyButton = (props: CopyButtonProps) => {
-  const { tooltip = '', value = '', onClick, ...restProps } = props;
+  const { tooltip = '', value = '', buttonLabel, onClick, className } = props;
   const [isCopy, setIsCopy] = useState(false);
   const interval = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -25,11 +29,29 @@ export const CopyButton = (props: CopyButtonProps) => {
     onClick?.(value);
   }, [onClick, value]);
 
-  const icon = (
-    <IconButton tabIndex={-1} variant="ghost" radius="full" {...restProps} onClick={click}>
-      {isCopy ? <CheckIcon color="#46A758" /> : <CopyIcon />}
-    </IconButton>
-  );
+  const content = useMemo(() => {
+    return buttonLabel ? (
+      <Button className={className} onClick={click}>
+        Copy
+      </Button>
+    ) : (
+      <Button
+        tabIndex={-1}
+        variant="ghost"
+        className={cn('rounded-full', className)}
+        onClick={click}
+      >
+        {isCopy ? <CheckIcon /> : <CopyIcon />}
+      </Button>
+    );
+  }, [className, click, isCopy, buttonLabel]);
 
-  return tooltip ? <Tooltip content={tooltip}>{icon}</Tooltip> : icon;
+  return tooltip ? (
+    <Tooltip>
+      <TooltipTrigger asChild>{content}</TooltipTrigger>
+      <TooltipContent>{tooltip}</TooltipContent>
+    </Tooltip>
+  ) : (
+    content
+  );
 };

@@ -1,4 +1,14 @@
-import { Button, Flex, AlertDialog } from '@radix-ui/themes';
+import { ReactNode, useCallback } from 'react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/shadcn/ui/alert-dialog';
 
 export type AlertProps = {
   isOpen: boolean;
@@ -7,43 +17,49 @@ export type AlertProps = {
   description?: string;
   actionLabel?: string;
   onAction?: () => void;
+  actionElement?: ReactNode;
+  children?: React.ReactNode;
 };
 
 export const Alert = (props: AlertProps) => {
-  const { isOpen, onOpenChange, title, description, actionLabel, onAction } = props;
+  const {
+    isOpen,
+    onOpenChange,
+    title,
+    description,
+    actionLabel,
+    onAction,
+    actionElement,
+    children,
+  } = props;
 
-  const close = () => {
+  const close = useCallback(() => {
     onOpenChange(false);
-  };
+  }, [onOpenChange]);
 
-  const apply = () => {
+  const apply = useCallback(() => {
     if (onAction) {
       onAction();
     }
-    onOpenChange(false);
-  };
+    close();
+  }, [close, onAction]);
 
   return (
-    <AlertDialog.Root open={isOpen} onOpenChange={onOpenChange}>
-      <AlertDialog.Content maxWidth="450px">
-        {title ? <AlertDialog.Title>{title}</AlertDialog.Title> : null}
-        {description ? (
-          <AlertDialog.Description size="2">{description}</AlertDialog.Description>
-        ) : null}
-
-        <Flex gap="3" mt="4" justify="end">
-          <AlertDialog.Cancel>
-            <Button variant="soft" onClick={close}>
-              Cancel
-            </Button>
-          </AlertDialog.Cancel>
+    <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
+      <AlertDialogContent className="max-w-sm">
+        <AlertDialogHeader>
+          {title ? <AlertDialogTitle>{title}</AlertDialogTitle> : null}
+          {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
+          {children ? <div>{children}</div> : null}
+        </AlertDialogHeader>
+        <AlertDialogFooter className="select-none">
+          <AlertDialogCancel onClick={close}>Close</AlertDialogCancel>
           {onAction ? (
-            <AlertDialog.Action>
-              <Button onClick={apply}>{actionLabel || 'Apply'}</Button>
-            </AlertDialog.Action>
+            <AlertDialogAction onClick={apply}>{actionLabel || 'Apply'}</AlertDialogAction>
           ) : null}
-        </Flex>
-      </AlertDialog.Content>
-    </AlertDialog.Root>
+          {actionElement ? <AlertDialogAction asChild>{actionElement}</AlertDialogAction> : null}
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 };

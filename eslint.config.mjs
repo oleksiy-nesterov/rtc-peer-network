@@ -40,6 +40,6 @@ export default defineConfig([
     },
   },
   {
-    ignores: ["dist/*", "build/*"],
+    ignores: ["dist/*", "build/*", "demo/shadcn/*"],
   },
 ]);

@@ -1,11 +1,22 @@
 {
   "compilerOptions": {
     "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true
+    "allowSyntheticDefaultImports": true,
+    "target": "ESNext",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "baseUrl": ".",
+    "paths": {
+      "@rtc/*": ["src/*"],
+      "@demo/*": ["demo/*"],
+      "@/shadcn/*": ["demo/shadcn/*"]
+    }
   },
   "files": [],
   "references": [
-    { "path": "./src" },
+    {
+      "path": "./src"
+    }
   ],
-  "include": ["vite.config.ts"],
+  "include": ["vite.config.mts"]
 }

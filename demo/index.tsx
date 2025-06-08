@@ -1,26 +1,22 @@
-import '@radix-ui/themes/styles.css';
 import './index.css';
+import { RtcNetworkProvider } from '@rtc/rtcNetworkProvider';
 import { createRoot } from 'react-dom/client';
-
 import { Demo } from './components/Demo/Demo';
-import { SpinnerOverlayProvider } from './providers/SpinnerProvider';
-import { ThemeToggleProvider } from './providers/ThemeToggleProvider';
-import { RtcNetworkProvider } from '@/rtcNetworkProvider';
+import { SpinnerOverlayProvider } from './providers/SpinnerOverlayProvider';
+
+import { ThemeModeProvider } from './providers/ThemeModeProvider';
+import { Toaster } from './shadcn/ui/sonner';
 
 const App = () => {
   return (
-    <ThemeToggleProvider
-      accentColor="brown"
-      radius="small"
-      scaling="90%"
-      // panelBackground="translucent"
-    >
+    <ThemeModeProvider>
       <SpinnerOverlayProvider>
         <RtcNetworkProvider>
           <Demo />
+          <Toaster position="top-center" />
         </RtcNetworkProvider>
       </SpinnerOverlayProvider>
-    </ThemeToggleProvider>
+    </ThemeModeProvider>
   );
 };
 

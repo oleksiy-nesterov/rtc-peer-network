@@ -1,14 +1,4 @@
-import styled from '@emotion/styled';
-import { Flex, Spinner } from '@radix-ui/themes';
-
-const StyledFlex = styled(Flex)`
-  position: fixed;
-  width: 100dvw;
-  height: 100dvh;
-  background-color: var(--color-panel-translucent);
-  top: 0;
-  left: 0;
-`;
+import { Spinner } from './Spinner';
 
 type SpinnerOverlayProps = {
   isShown?: boolean;
@@ -16,8 +6,8 @@ type SpinnerOverlayProps = {
 
 export const SpinnerOverlay = ({ isShown }: SpinnerOverlayProps) => {
   return isShown ? (
-    <StyledFlex justify="center" align="center">
-      <Spinner size="3" />
-    </StyledFlex>
+    <div className="fixed flex justify-center items-center top-0 left-0 w-[100dvw] h-[100dvh] bg-[var(--color-background-alpha)]">
+      <Spinner />
+    </div>
   ) : null;
 };
