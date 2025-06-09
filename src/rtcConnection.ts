@@ -160,6 +160,8 @@ class RtcConnection {
     }
     cleanupConnection(this.peer);
 
+    this.destroyed = true;
+
     this.onDestroy?.(this);
     this.onEvent?.(RtcConnectionEventType.CONNECTION_DESTROYED, this);
   }

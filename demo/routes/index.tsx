@@ -1,0 +1,17 @@
+import { createRouter } from '@tanstack/react-router';
+import DemoRoute1 from './DemoRoute1';
+import DemoRoute2 from './DemoRoute2';
+import IndexRoute from './IndexRoute';
+import RootRoute from './RootRoute';
+
+const routeTree = RootRoute.addChildren([IndexRoute, DemoRoute1, DemoRoute2]);
+
+const router = createRouter({ routeTree });
+
+declare module '@tanstack/react-router' {
+  interface Register {
+    router: typeof router;
+  }
+}
+
+export default router;

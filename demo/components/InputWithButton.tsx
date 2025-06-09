@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import React, { useCallback, useMemo } from 'react';
+import { ReactNode, useCallback, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
@@ -13,9 +13,9 @@ type InputWithButtonProps = {
   maxLength?: number;
   buttonLabel?: string;
   autoClear?: boolean;
-  icon?: React.ReactNode;
+  icon?: ReactNode;
   onSubmit: (value: string) => void;
-  children?: React.ReactNode;
+  children?: ReactNode;
 };
 
 export const InputWithButton = (props: InputWithButtonProps) => {

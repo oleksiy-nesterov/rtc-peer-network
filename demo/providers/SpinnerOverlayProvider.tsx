@@ -1,4 +1,4 @@
-import React, { createContext, useState } from 'react';
+import { createContext, ReactNode, useContext, useState } from 'react';
 import { SpinnerOverlay } from '../components/SpinnerOverlay';
 
 export const SpinnerOverlayContext = createContext<{
@@ -8,7 +8,7 @@ export const SpinnerOverlayContext = createContext<{
 } | null>(null);
 
 type SpinnerOverlayProviderProps = {
-  children: React.ReactNode;
+  children: ReactNode;
 };
 
 export const SpinnerOverlayProvider = ({ children }: SpinnerOverlayProviderProps) => {
@@ -27,7 +27,7 @@ export const SpinnerOverlayProvider = ({ children }: SpinnerOverlayProviderProps
 };
 
 export const useSpinnerOverlay = () => {
-  const context = React.useContext(SpinnerOverlayContext);
+  const context = useContext(SpinnerOverlayContext);
   if (!context) {
     throw new Error('useSpinnerOverlay must be used within a SpinnerOverlayProvider');
   }

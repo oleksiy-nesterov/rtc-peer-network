@@ -18,7 +18,7 @@ export type AlertProps = {
   actionLabel?: string;
   onAction?: () => void;
   actionElement?: ReactNode;
-  children?: React.ReactNode;
+  children?: ReactNode;
 };
 
 export const Alert = (props: AlertProps) => {

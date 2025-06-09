@@ -18,7 +18,7 @@ export type PromptProps<T = string> = {
   applyLabel?: string;
   onApply?: (value: T | undefined) => void;
   applyElement?: ReactNode;
-  render?: (value: T | undefined, onChange: (value: T | undefined) => void) => React.ReactNode;
+  render?: (value: T | undefined, onChange: (value: T | undefined) => void) => ReactNode;
 };
 
 export const Prompt = <T = string,>(props: PromptProps<T>) => {

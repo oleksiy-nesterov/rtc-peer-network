@@ -1,7 +1,7 @@
 import { RtcNetworkEventType } from '@rtc/rtcEventListener';
 import { useRtcNetworkMessageHistory } from '@rtc/rtcNetworkProvider';
-import React, { HTMLAttributes, useEffect, useRef } from 'react';
-import { BlobImage } from '../BlobImage';
+import { HTMLAttributes, ReactNode, useEffect, useRef } from 'react';
+import { BlobImage } from '../../../components/BlobImage';
 import { cn } from '@/shadcn/lib/utils';
 import { ScrollArea, ScrollBar } from '@/shadcn/ui/scroll-area';
 
@@ -16,7 +16,7 @@ const dateOptions: Intl.DateTimeFormatOptions = {
 type ConnectionChatProps = {
   id: string;
   className?: HTMLAttributes<HTMLDivElement>['className'];
-  children?: React.ReactNode;
+  children?: ReactNode;
 };
 
 export const ConnectionChat = ({ id, className, children }: ConnectionChatProps) => {

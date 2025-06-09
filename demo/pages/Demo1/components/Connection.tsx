@@ -2,8 +2,8 @@ import { ImageIcon } from 'lucide-react';
 import React from 'react';
 import { ConnectionChat } from './ConnectionChat';
 import { ConnectionDetails } from './ConnectionDetails';
-import { ImageButton } from '../ImageButton';
-import { InputWithButton } from '../InputWithButton';
+import { ImageButton } from '../../../components/ImageButton';
+import { InputWithButton } from '../../../components/InputWithButton';
 import { Card } from '@/shadcn/ui/card';
 
 type ConnectionProps = {

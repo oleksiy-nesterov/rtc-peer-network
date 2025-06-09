@@ -1,29 +1,17 @@
-import { MailOpen } from 'lucide-react';
-import React from 'react';
-import { InputWithButton } from './InputWithButton';
+import { ReactNode } from 'react';
 import { Separator } from '@/shadcn/ui/separator';
 
 type FooterProps = {
-  onSendMessage: (message: string) => void;
-  children?: React.ReactNode;
+  children?: ReactNode;
 };
 
 export const Footer = (props: FooterProps) => {
-  const { onSendMessage, children } = props;
+  const { children } = props;
 
   return (
     <>
       <Separator />
-      <div className="p-2">
-        <InputWithButton
-          onSubmit={onSendMessage}
-          placeholder="Send brodcast message..."
-          buttonLabel="Send"
-          icon={<MailOpen />}
-        >
-          {children}
-        </InputWithButton>
-      </div>
+      <div className="p-2">{children}</div>
     </>
   );
 };

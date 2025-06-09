@@ -1,19 +1,22 @@
 import RtcConnection from '@rtc/rtcConnection';
 import { useRtcNetwork } from '@rtc/rtcNetworkProvider';
+import { MailOpen } from 'lucide-react';
 import React, { useCallback, useState } from 'react';
 
-import { useSpinnerOverlay } from '../../providers/SpinnerOverlayProvider';
-import { Alert, AlertProps } from '../Alert';
-import { AlertQr, AlertQrProps } from '../AlertQr';
-import { Connection } from '../Connection/Connection';
-import { Footer } from '../Footer';
-import { Header } from '../Header';
+import { Connection } from './components/Connection';
+import { ConnectionButtons } from './components/ConnectionButtons';
+import { Alert, AlertProps } from '../../components/Alert';
+import { AlertQr, AlertQrProps } from '../../components/AlertQr';
+import { Footer } from '../../components/Footer';
+import { Header } from '../../components/Header';
 
-import { ImageButton } from '../ImageButton';
-import { PromptText, PromptTextProps } from '../PromptText';
+import { ImageButton } from '../../components/ImageButton';
+import { InputWithButton } from '../../components/InputWithButton';
+import { PromptText, PromptTextProps } from '../../components/PromptText';
+import { useSpinnerOverlay } from '../../providers/SpinnerOverlayProvider';
 import { ScrollArea, ScrollBar } from '@/shadcn/ui/scroll-area';
 
-export const Demo = () => {
+const Demo1 = () => {
   const { network } = useRtcNetwork();
   const { showSpinner, hideSpinner } = useSpinnerOverlay();
 
@@ -114,13 +117,14 @@ export const Demo = () => {
 
   return (
     <>
-      <div className="flex flex-col h-[100dvh]">
-        <Header
-          networkId={network.id}
-          onNewConnection={newConnection}
-          onNewConnectionWithSignal={newConnectionWithSignal}
-          onConfirmConnectionBySignal={confirmConnectionBySignal}
-        />
+      <div className="flex flex-col h-dvh w-dvw">
+        <Header title="RTC Network Demo 1" subtitle={network.id}>
+          <ConnectionButtons
+            onNewConnection={newConnection}
+            onNewConnectionWithSignal={newConnectionWithSignal}
+            onConfirmConnectionBySignal={confirmConnectionBySignal}
+          />
+        </Header>
         <ScrollArea className="flex-1 p-2 overflow-y-scroll">
           <div className="flex flex-col flex-1 gap-2">
             {network.connections.map((connection: RtcConnection) => {
@@ -153,8 +157,15 @@ export const Demo = () => {
           <ScrollBar orientation="vertical" />
         </ScrollArea>
         {network.isLive ? (
-          <Footer onSendMessage={sendBroadcastMessage}>
-            <ImageButton onImage={sendBroadcastFile} />
+          <Footer>
+            <InputWithButton
+              onSubmit={sendBroadcastMessage}
+              placeholder="Send brodcast message..."
+              buttonLabel="Send"
+              icon={<MailOpen />}
+            >
+              <ImageButton onImage={sendBroadcastFile} />
+            </InputWithButton>
           </Footer>
         ) : null}
       </div>
@@ -167,3 +178,5 @@ export const Demo = () => {
     </>
   );
 };
+
+export default Demo1;

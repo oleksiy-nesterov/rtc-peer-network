@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import { createContext, ReactNode, useContext, useEffect, useState } from 'react';
 
 import {
   RtcConnectionEventType,
@@ -17,7 +17,7 @@ const RtcNetworkContext = createContext<RtcNetworkContextType | undefined>(undef
 
 type RtcNetworkProviderProps = {
   config?: RtcNetworkConfig;
-  children: React.ReactNode | React.ReactNode[];
+  children: ReactNode | ReactNode[];
 };
 
 export const RtcNetworkProvider = ({ children, config }: RtcNetworkProviderProps) => {

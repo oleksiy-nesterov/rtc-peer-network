@@ -1,6 +1,6 @@
 import { QrCodeIcon, TrashIcon } from 'lucide-react';
 import React from 'react';
-import { Details } from '../Details';
+import { Details } from '../../../components/Details';
 import { Badge } from '@/shadcn/ui/badge';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shadcn/ui/tooltip';
 

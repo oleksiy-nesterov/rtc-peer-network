@@ -1,10 +1,11 @@
 import './index.css';
 import { RtcNetworkProvider } from '@rtc/rtcNetworkProvider';
+import { RouterProvider } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
-import { Demo } from './components/Demo/Demo';
 import { SpinnerOverlayProvider } from './providers/SpinnerOverlayProvider';
 
 import { ThemeModeProvider } from './providers/ThemeModeProvider';
+import router from './routes';
 import { Toaster } from './shadcn/ui/sonner';
 
 const App = () => {
@@ -12,7 +13,7 @@ const App = () => {
     <ThemeModeProvider>
       <SpinnerOverlayProvider>
         <RtcNetworkProvider>
-          <Demo />
+          <RouterProvider router={router} />
           <Toaster position="top-center" />
         </RtcNetworkProvider>
       </SpinnerOverlayProvider>
