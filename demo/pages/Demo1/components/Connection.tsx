@@ -1,4 +1,4 @@
-import { ImageIcon } from 'lucide-react';
+import { MailIcon } from 'lucide-react';
 import React from 'react';
 import { ConnectionChat } from './ConnectionChat';
 import { ConnectionDetails } from './ConnectionDetails';
@@ -58,7 +58,7 @@ export const Connection = (props: ConnectionProps) => {
                   onSubmit={sendMessage}
                   placeholder="Enter message..."
                   buttonLabel="Send"
-                  icon={<ImageIcon />}
+                  icon={<MailIcon />}
                 >
                   {onSendFile && <ImageButton onImage={sendFile} />}
                 </InputWithButton>
