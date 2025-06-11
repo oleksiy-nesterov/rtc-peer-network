@@ -1,5 +1,5 @@
 import React, { HTMLAttributes, CSSProperties } from 'react';
-import { BadgeButton, BadgeButtonProps } from '../../../components/BadgeButton';
+import { BadgeButton, BadgeButtonProps } from './BadgeButton';
 import { cn } from '@/shadcn/lib/utils';
 
 type CircleItemProps = ButtonsProps & {

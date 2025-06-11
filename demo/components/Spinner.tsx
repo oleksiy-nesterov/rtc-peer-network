@@ -7,7 +7,7 @@ type SpinnerProps = {
   className?: HTMLAttributes<SVGAElement>['className'];
 };
 
-export function Spinner({ size = 24, className }: SpinnerProps) {
+export const Spinner = ({ size = 24, className }: SpinnerProps) => {
   return (
     <svg
       className={cn('animate-spin text-primary', className)}
@@ -27,4 +27,4 @@ export function Spinner({ size = 24, className }: SpinnerProps) {
       <path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2" />
     </svg>
   );
-}
+};

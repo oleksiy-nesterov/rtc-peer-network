@@ -1,5 +1,5 @@
 import RtcConnection from '@rtc/rtcConnection';
-import { useRtcNetwork } from '@rtc/rtcNetworkProvider';
+import { useRtcNetwork, withRtcNetworkProvider } from '@rtc/rtcNetworkProvider';
 import { MailOpen } from 'lucide-react';
 import React, { useCallback, useState } from 'react';
 
@@ -12,7 +12,9 @@ import { Header } from '../../components/Header';
 
 import { ImageButton } from '../../components/ImageButton';
 import { InputWithButton } from '../../components/InputWithButton';
+import { Navigation } from '../../components/Navigation';
 import { PromptText, PromptTextProps } from '../../components/PromptText';
+import { ThemeModeSwitcher } from '../../components/ThemeModeSwitcher';
 import { useSpinnerOverlay } from '../../providers/SpinnerOverlayProvider';
 import { ScrollArea, ScrollBar } from '@/shadcn/ui/scroll-area';
 
@@ -118,12 +120,17 @@ const Demo1 = () => {
   return (
     <>
       <div className="flex flex-col h-dvh w-dvw">
-        <Header title="RTC Network Demo 1" subtitle={network.id}>
+        <Header
+          before={<Navigation label="Demos" mode="menu" index={false} />}
+          title="RTC Network Demo 1"
+          subtitle={network.id}
+        >
           <ConnectionButtons
             onNewConnection={newConnection}
             onNewConnectionWithSignal={newConnectionWithSignal}
             onConfirmConnectionBySignal={confirmConnectionBySignal}
           />
+          <ThemeModeSwitcher />
         </Header>
         <ScrollArea className="flex-1 p-2 overflow-y-scroll">
           <div className="flex flex-col flex-1 gap-2">
@@ -179,4 +186,4 @@ const Demo1 = () => {
   );
 };
 
-export default Demo1;
+export default withRtcNetworkProvider(Demo1);

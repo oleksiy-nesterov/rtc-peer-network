@@ -77,3 +77,13 @@ export const useRtcNetworkMessageHistory = (connectionId?: string, historyLength
 
   return eventHistory;
 };
+
+export const withRtcNetworkProvider = <P extends object>(Component: React.ComponentType<P>) => {
+  return (props: P) => {
+    return (
+      <RtcNetworkProvider>
+        <Component {...props} />
+      </RtcNetworkProvider>
+    );
+  };
+};
