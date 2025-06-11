@@ -1,8 +1,7 @@
 import { QrCodeIcon, TrashIcon } from 'lucide-react';
 import React from 'react';
+import { BadgeButton } from '../../../components/BadgeButton';
 import { Details } from '../../../components/Details';
-import { Badge } from '@/shadcn/ui/badge';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/shadcn/ui/tooltip';
 
 type ConnectionDetailsProps = {
   id: string;
@@ -37,26 +36,13 @@ export const ConnectionDetails = (props: ConnectionDetailsProps) => {
         <div className="flex items-center justify-between gap-5">
           {id}
           <div className="flex gap-2">
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Badge onClick={close} className="h-5 min-w-5 w-5 rounded-full px-0 cursor-pointer">
-                  <TrashIcon />
-                </Badge>
-              </TooltipTrigger>
-              <TooltipContent>Close connection</TooltipContent>
-            </Tooltip>
+            <BadgeButton onClick={close} tooltip="Close connection">
+              <TrashIcon />
+            </BadgeButton>
             {onShowSignalMessage && connectionState !== 'connected' ? (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Badge
-                    onClick={showSignalMessage}
-                    className="h-5 min-w-5 w-5 rounded-full px-0 cursor-pointer"
-                  >
-                    <QrCodeIcon />
-                  </Badge>
-                </TooltipTrigger>
-                <TooltipContent>Show signal message</TooltipContent>
-              </Tooltip>
+              <BadgeButton onClick={showSignalMessage} tooltip="Show signal message">
+                <QrCodeIcon />
+              </BadgeButton>
             ) : null}
           </div>
         </div>
