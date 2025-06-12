@@ -4,10 +4,10 @@ import { ConnectionChat } from './ConnectionChat';
 import { ConnectionDetails } from './ConnectionDetails';
 import { ImageButton } from '../../../components/ImageButton';
 import { InputWithButton } from '../../../components/InputWithButton';
-import { Card } from '@/shadcn/ui/card';
 
 type ConnectionProps = {
   id: string;
+  senderId: string;
   recipientId?: string;
   connectionState?: string;
   signalingState?: string;
@@ -20,6 +20,7 @@ type ConnectionProps = {
 export const Connection = (props: ConnectionProps) => {
   const {
     id,
+    senderId,
     recipientId,
     connectionState,
     signalingState,
@@ -38,7 +39,7 @@ export const Connection = (props: ConnectionProps) => {
   };
 
   return (
-    <Card className="p-0 rounded-0">
+    <div className="rounded-lg border-3 border-current">
       <div className="flex flex-col sm:flex-row min-h-[160px] resize-y overflow-hidden">
         <div className="p-2">
           <ConnectionDetails
@@ -52,13 +53,14 @@ export const Connection = (props: ConnectionProps) => {
         </div>
         <div className="flex-1 overflow-hidden">
           {connectionState === 'connected' ? (
-            <ConnectionChat className="h-full max-h-full" id={id}>
+            <ConnectionChat className="h-full max-h-full" connectionId={id} senderId={senderId}>
               {onSendMessage && (
                 <InputWithButton
                   onSubmit={sendMessage}
                   placeholder="Enter message..."
                   buttonLabel="Send"
                   icon={<MailIcon />}
+                  className="border-t border-current pt-2"
                 >
                   {onSendFile && <ImageButton onImage={sendFile} />}
                 </InputWithButton>
@@ -67,6 +69,6 @@ export const Connection = (props: ConnectionProps) => {
           ) : null}
         </div>
       </div>
-    </Card>
+    </div>
   );
 };

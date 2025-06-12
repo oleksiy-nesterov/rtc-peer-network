@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ReactNode, useCallback, useMemo } from 'react';
+import { HTMLAttributes, ReactNode, useCallback, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { z } from 'zod';
+import { cn } from '@/shadcn/lib/utils';
 import { Button } from '@/shadcn/ui/button';
 import { Form, FormControl, FormField, FormItem } from '@/shadcn/ui/form';
 import { Input } from '@/shadcn/ui/input';
@@ -15,6 +16,7 @@ type InputWithButtonProps = {
   autoClear?: boolean;
   icon?: ReactNode;
   onSubmit: (value: string) => void;
+  className?: HTMLAttributes<HTMLDivElement>['className'];
   children?: ReactNode;
 };
 
@@ -27,6 +29,7 @@ export const InputWithButton = (props: InputWithButtonProps) => {
     autoClear = true,
     icon,
     onSubmit,
+    className,
     children,
   } = props;
 
@@ -71,7 +74,7 @@ export const InputWithButton = (props: InputWithButtonProps) => {
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(handleSubmit, handleInvalid)}
-        className="flex w-full items-center gap-2"
+        className={cn('flex w-full items-center gap-2', className)}
       >
         <FormField
           control={form.control}
