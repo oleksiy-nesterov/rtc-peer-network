@@ -1,4 +1,6 @@
-# RTC Peer Network
+<p align="center">
+  <img src="docs/welcome.svg" alt="RTC Peer Network" width="420" />
+</p>
 
 RtcNetwork is a TypeScript library for connecting browsers and sharing messages and files.
 
@@ -6,6 +8,10 @@ The project has two parts.
 
 - [RtcNetwork](RtcNetwork.md) is the connection library in `src/`.
 - The React app in `demo/` shows how the library works.
+
+Try Demo 1 to inspect individual WebRTC connections or
+Demo 2 to start a group chat and see how peers connect through a
+shared participant.
 
 ## What is an RTC network?
 
@@ -16,7 +22,8 @@ files, or other app data. [WebRTC overview](https://developer.mozilla.org/en-US/
 ### How peers connect
 
 The first peer makes an **offer**, and the second sends back an **answer**. These two setup messages
-are called **signals**. In Demo 1, you share them as QR codes or text. Vite serves the demo page.
+are called **signals**. Both demos use QR codes to exchange signals. Demo 1 also lets you copy
+and paste them as text. Vite serves the demo page.
 Once the connection opens, text and files travel over the WebRTC data channel.
 
 The browsers try available network paths. On the same Wi-Fi network, a local path may work. Across
@@ -31,7 +38,7 @@ relay data when a direct path is blocked.
   connected to B, B can help A and C try to open their own connection.
 - RtcNetwork splits files into chunks and checks the received file before passing it to the app.
 
-## Run the demo
+## Run the demos
 
 Use Node.js 20.19 or later in the 20 series, 22.13 or later in the 22 series, or 24 and later. Run
 these commands from the project folder.
@@ -41,15 +48,16 @@ npm ci
 npm run dev -- --host
 ```
 
-Open `http://localhost:5173/demo1` on the computer running Vite. If Vite picks another port,
-use the **Local** URL shown in the terminal and add `/demo1`.
+On the computer running Vite, open the **Local** URL shown in the terminal and choose
+`/demo1` or `/demo2`. For a local test, connect the other devices to the same Wi-Fi network
+and open the **Network** URL shown in the terminal.
+
+## Connect devices in Demo 1
 
 To open Demo 1 on a second device, connect it to the same Wi-Fi network. Open **How to connect two
 devices** at the bottom of Demo 1 and scan the small QR code. You can also type the address next to
 that QR code, or use the **Network** URL from the terminal with `/demo1` added. This QR opens the
 page. The connection QR codes appear in the steps below.
-
-## Connect two devices in Demo 1
 
 1. On the first device, select **Create Connection → New Connection**. This shows the offer QR
    code. Leave **Include local candidates** checked for a test on the same Wi-Fi network.
@@ -74,6 +82,35 @@ the tabs.
 - Use the offer in **Use Connection Signal** and the answer in **Confirm Connection**.
 - If setup stalls, start with a fresh offer and keep **Include local candidates** checked on both
   devices.
+
+## Group chat in Demo 2
+
+Each device runs its own `RtcNetwork`. The chat broadcasts text and images to all peers
+currently connected to the sender.
+
+### Start or join a chat
+
+1. Open `/demo2` on both devices.
+2. On device A, select **Connect → Show QR**.
+3. On device B, select **Connect → Scan QR** and scan the invitation on A. B automatically
+   displays **QR answer**.
+4. On A, select **Scan QR Answer** and scan the code on B.
+
+Once connected, the chat opens automatically. Type a message and select **Send**, or use
+**Select Image** (the image icon on smaller screens) to send a picture.
+
+For live scanning on a computer, use `localhost` or HTTPS and allow camera access. On a phone
+using the HTTP Wi-Fi address, the system camera may open instead. Take a photo of the code
+and confirm it to continue.
+
+### Add more participants
+
+**Any device already in the chat can invite another participant.** Select **Connect → Show QR**
+in the chat header and repeat the QR exchange with the new device.
+
+For example, if A and B are connected and B invites C, B helps A and C exchange signals
+so they can establish a direct connection automatically. Once A and C are connected, close
+B’s tab and send a message from A to C to see that their connection stays open.
 
 ## Build and check
 

@@ -1,7 +1,6 @@
-import { ReactNode, useCallback } from 'react';
+import { ReactNode } from 'react';
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -9,40 +8,19 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/shadcn/ui/alert-dialog';
+import { Button } from '@/shadcn/ui/button';
 
 export type AlertProps = {
   isOpen: boolean;
   onOpenChange: (value: boolean) => void;
-  title?: string;
+  title?: ReactNode;
   description?: string;
-  actionLabel?: string;
-  onAction?: () => void;
-  actionElement?: ReactNode;
+  buttons?: Array<{ label: string; onClick: () => void }>;
   children?: ReactNode;
 };
 
 export const Alert = (props: AlertProps) => {
-  const {
-    isOpen,
-    onOpenChange,
-    title,
-    description,
-    actionLabel,
-    onAction,
-    actionElement,
-    children,
-  } = props;
-
-  const close = useCallback(() => {
-    onOpenChange(false);
-  }, [onOpenChange]);
-
-  const apply = useCallback(() => {
-    if (onAction) {
-      onAction();
-    }
-    close();
-  }, [close, onAction]);
+  const { isOpen, onOpenChange, title, description, buttons, children } = props;
 
   return (
     <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
@@ -52,16 +30,13 @@ export const Alert = (props: AlertProps) => {
           {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
           {children ? <div>{children}</div> : null}
         </AlertDialogHeader>
-        <AlertDialogFooter className="select-none">
-          <AlertDialogCancel className="min-h-11 sm:min-h-9" onClick={close}>
-            Close
-          </AlertDialogCancel>
-          {onAction ? (
-            <AlertDialogAction className="min-h-11 sm:min-h-9" onClick={apply}>
-              {actionLabel || 'Apply'}
-            </AlertDialogAction>
-          ) : null}
-          {actionElement}
+        <AlertDialogFooter className="select-none sm:flex-wrap">
+          <AlertDialogCancel className="min-h-11 only:self-end sm:min-h-9">Close</AlertDialogCancel>
+          {buttons?.map(({ label, onClick }) => (
+            <Button key={label} type="button" className="min-h-11 sm:min-h-9" onClick={onClick}>
+              {label}
+            </Button>
+          ))}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

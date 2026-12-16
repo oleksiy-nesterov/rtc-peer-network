@@ -11,6 +11,7 @@ import { Input } from '@/shadcn/ui/input';
 type InputWithButtonProps = {
   value?: string;
   placeholder?: string;
+  minLength?: number;
   maxLength?: number;
   buttonLabel?: string;
   autoClear?: boolean;
@@ -25,6 +26,7 @@ export const InputWithButton = (props: InputWithButtonProps) => {
     value,
     placeholder,
     buttonLabel = 'Ok',
+    minLength = 3,
     maxLength = 200,
     autoClear = true,
     icon,
@@ -38,14 +40,17 @@ export const InputWithButton = (props: InputWithButtonProps) => {
       z.object({
         text: z
           .string()
-          .min(3, {
-            message: 'Text must be at least 3 characters.',
+          .min(minLength, {
+            message:
+              minLength === 1
+                ? 'Enter a message.'
+                : `Text must be at least ${minLength} characters.`,
           })
           .max(maxLength, {
             message: `Text must not be longer than ${maxLength} characters.`,
           }),
       }),
-    [maxLength],
+    [minLength, maxLength],
   );
 
   const form = useForm<z.infer<typeof scheme>>({

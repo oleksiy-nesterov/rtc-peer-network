@@ -1,4 +1,4 @@
-import { ChangeEvent, useEffect, useRef, useState } from 'react';
+import { ChangeEvent, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import type { ReaderOptions } from 'zxing-wasm/reader';
 import qrReaderUrl from 'zxing-wasm/reader/zxing_reader.wasm?url';
 import { Button } from '@/shadcn/ui/button';
@@ -57,7 +57,12 @@ async function readQrImage(file: File, abort: AbortSignal): Promise<string | und
   }
 }
 
-export const QrPicker = ({ onRead }: { onRead: (text: string) => string | void }) => {
+type QrPickerProps = {
+  onRead: (text: string) => string | void;
+  cameraOnly?: boolean;
+};
+
+export const QrPicker = ({ onRead, cameraOnly = false }: QrPickerProps) => {
   const cameraInput = useRef<HTMLInputElement>(null);
   const cameraVideo = useRef<HTMLVideoElement>(null);
   const pending = useRef<AbortController | null>(null);
@@ -65,7 +70,8 @@ export const QrPicker = ({ onRead }: { onRead: (text: string) => string | void }
   const [scanning, setScanning] = useState(false);
   const [status, setStatus] = useState('');
   const hasLiveCamera = !!navigator.mediaDevices?.getUserMedia;
-  const usePhotoCapture = !hasLiveCamera && matchMedia('(pointer: coarse)').matches;
+  const usePhotoCapture =
+    !hasLiveCamera && (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0);
 
   useEffect(() => () => pending.current?.abort(), []);
 
@@ -149,6 +155,12 @@ export const QrPicker = ({ onRead }: { onRead: (text: string) => string | void }
     }
   };
 
+  const startCamera = useEffectEvent(scanQr);
+  // Launch native capture during the user interaction that mounted the scanner.
+  useLayoutEffect(() => {
+    if (cameraOnly) void startCamera();
+  }, [cameraOnly]);
+
   const readImage = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
     event.currentTarget.value = '';
@@ -178,6 +190,41 @@ export const QrPicker = ({ onRead }: { onRead: (text: string) => string | void }
     }
   };
 
+  const captureInput = usePhotoCapture && (
+    <input
+      ref={cameraInput}
+      hidden
+      type="file"
+      accept="image/*"
+      capture="environment"
+      onChange={readImage}
+    />
+  );
+
+  if (cameraOnly) {
+    return (
+      <div className="space-y-3">
+        {captureInput}
+        <video
+          ref={cameraVideo}
+          autoPlay
+          muted
+          playsInline
+          hidden={!scanning}
+          className="max-h-[70dvh] w-full rounded-lg"
+        />
+        <p role="status" className="text-sm">
+          {status}
+        </p>
+        {!scanning && (hasLiveCamera || usePhotoCapture) && (
+          <Button className="min-h-11 w-full" onClick={scanQr} disabled={reading}>
+            {usePhotoCapture ? 'Open camera' : 'Retry scan'}
+          </Button>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-2">
       <Button
@@ -194,16 +241,7 @@ export const QrPicker = ({ onRead }: { onRead: (text: string) => string | void }
           <video ref={cameraVideo} autoPlay muted playsInline className="max-h-48 w-full rounded" />
         </div>
       )}
-      {usePhotoCapture && (
-        <input
-          ref={cameraInput}
-          hidden
-          type="file"
-          accept="image/*"
-          capture="environment"
-          onChange={readImage}
-        />
-      )}
+      {captureInput}
       <p role="status" className="text-sm text-muted-foreground empty:hidden">
         {status}
       </p>

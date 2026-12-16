@@ -14,9 +14,11 @@ import { Header } from '../../components/Header';
 
 import { ImageButton } from '../../components/ImageButton';
 import { InputWithButton } from '../../components/InputWithButton';
-import { Navigation } from '../../components/Navigation';
+import { BackToDemos } from '../../components/Navigation';
 import { ThemeModeSwitcher } from '../../components/ThemeModeSwitcher';
 import { useSpinnerOverlay } from '../../providers/SpinnerOverlayProvider';
+import { Checkbox } from '@/shadcn/ui/checkbox';
+import { Label } from '@/shadcn/ui/label';
 import { ScrollArea, ScrollBar } from '@/shadcn/ui/scroll-area';
 
 const Demo1 = () => {
@@ -40,10 +42,15 @@ const Demo1 = () => {
       setAlertProps({
         title: 'Close connection',
         description: 'Are you sure you want to close this connection?',
-        actionLabel: 'Close Connection',
-        onAction: () => {
-          network.getConnectionById(id)?.destroy();
-        },
+        buttons: [
+          {
+            label: 'Close Connection',
+            onClick: () => {
+              network.getConnectionById(id)?.destroy();
+              setIsAlert(false);
+            },
+          },
+        ],
       });
       setIsAlert(true);
     },
@@ -103,7 +110,7 @@ const Demo1 = () => {
     <>
       <div className="flex h-dvh w-full flex-col">
         <Header
-          before={<Navigation label="Demos" mode="menu" index={false} />}
+          before={<BackToDemos />}
           title="RTC Network Demo 1"
           subtitle={network.id}
           stackOnMobile
@@ -179,15 +186,13 @@ const Demo1 = () => {
           signalConnection && network.getSignalMessageStr(signalConnection, includeHostCandidates)
         }
       >
-        <label className="flex min-h-11 items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            className="size-5"
+        <Label className="min-h-11">
+          <Checkbox
             checked={includeHostCandidates}
-            onChange={(event) => setIncludeHostCandidates(event.target.checked)}
+            onCheckedChange={(checked) => setIncludeHostCandidates(checked === true)}
           />
           Include local candidates
-        </label>
+        </Label>
       </AlertQr>
 
       <Alert isOpen={isAlert} onOpenChange={setIsAlert} {...alertProps} />

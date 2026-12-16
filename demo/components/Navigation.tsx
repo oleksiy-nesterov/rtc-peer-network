@@ -1,77 +1,44 @@
 import { Link } from '@tanstack/react-router';
-import { ElementType, HTMLAttributes, useMemo } from 'react';
+import { ChevronLeft } from 'lucide-react';
 import router from '../routes';
 import { cn } from '@/shadcn/lib/utils';
+import { Button } from '@/shadcn/ui/button';
 import {
   NavigationMenu,
-  NavigationMenuContent,
   NavigationMenuItem,
   NavigationMenuLink,
   NavigationMenuList,
-  NavigationMenuTrigger,
 } from '@/shadcn/ui/navigation-menu';
 
-const getLinks = (Wrapper?: ElementType, isIndex = true) => {
-  return Object.keys(router.routesByPath)
-    .filter((path) => isIndex || (!isIndex && path !== '/'))
-    .map((path) => {
-      if (Wrapper) {
-        return (
-          <Wrapper key={path}>
-            <NavigationMenuLink asChild>
-              <Link to={path}>{path}</Link>
-            </NavigationMenuLink>
-          </Wrapper>
-        );
-      }
-      return (
-        <NavigationMenuLink key={path} asChild>
-          <Link to={path}>{path}</Link>
-        </NavigationMenuLink>
-      );
-    });
-};
+export const BackToDemos = ({ className }: { className?: string }) => (
+  <Button asChild variant="ghost" size="icon" className={cn('size-11 shrink-0', className)}>
+    <Link to="/" aria-label="Back to demos">
+      <ChevronLeft className="size-6" />
+    </Link>
+  </Button>
+);
 
 type NavigationProps = {
   label?: string;
-  mode?: 'menu' | 'list';
   index?: boolean;
-  className?: HTMLAttributes<HTMLDivElement>['className'];
+  className?: string;
 };
 
-export const Navigation = ({
-  label = 'Pages',
-  mode = 'list',
-  index = true,
-  className,
-}: NavigationProps) => {
-  const items = useMemo(() => {
-    if (mode === 'menu') {
-      return (
-        <NavigationMenu className={className}>
-          <NavigationMenuList>
-            <NavigationMenuItem>
-              <NavigationMenuTrigger>{label}</NavigationMenuTrigger>
-              <NavigationMenuContent className="min-w-[10em]">
-                {getLinks(undefined, index)}
-              </NavigationMenuContent>
+export const Navigation = ({ label = 'Pages', index = true, className }: NavigationProps) => (
+  <div className={cn('flex items-center gap-1.5', className)}>
+    {label}
+    <NavigationMenu>
+      <NavigationMenuList>
+        {Object.keys(router.routesByPath)
+          .filter((path) => index || path !== '/')
+          .map((path) => (
+            <NavigationMenuItem key={path}>
+              <NavigationMenuLink asChild>
+                <Link to={path}>{path}</Link>
+              </NavigationMenuLink>
             </NavigationMenuItem>
-          </NavigationMenuList>
-        </NavigationMenu>
-      );
-    }
-    return (
-      <NavigationMenu>
-        <NavigationMenuList> {getLinks(NavigationMenuItem, index)}</NavigationMenuList>
-      </NavigationMenu>
-    );
-  }, [className, index, label, mode]);
-
-  return mode === 'menu' ? (
-    items
-  ) : (
-    <div className={cn('flex items-center gap-1.5', className)}>
-      {label} {items}
-    </div>
-  );
-};
+          ))}
+      </NavigationMenuList>
+    </NavigationMenu>
+  </div>
+);
