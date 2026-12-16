@@ -6,7 +6,7 @@ import RootRoute from './RootRoute';
 
 const routeTree = RootRoute.addChildren([IndexRoute, DemoRoute1, DemoRoute2]);
 
-const router = createRouter({ routeTree });
+const router = createRouter({ routeTree, basepath: import.meta.env.BASE_URL });
 
 declare module '@tanstack/react-router' {
   interface Register {
