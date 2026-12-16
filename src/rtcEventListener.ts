@@ -1,5 +1,5 @@
 import RtcConnection from './rtcConnection';
-import { RtcMessage } from './rtcNetwork.types';
+import { RtcMessage, RtcReceiveFailure } from './rtcNetwork.types';
 
 export enum RtcConnectionEventType {
   CONNECTION_CHANGED = 'connection-changed',
@@ -13,6 +13,7 @@ export enum RtcConnectionEventType {
 
 export enum RtcNetworkEventType {
   RECEIVED_DATA = 'received-data',
+  RECEIVE_FAILED = 'receive-failed',
   SENT_DATA = 'sent-data',
   LOCAL_OFFER_INIT_CONNECTION = 'local-offer-init-connection',
   REMOTE_OFFER_INIT_CONNECTION = 'remote-offer-init-connection',
@@ -28,6 +29,7 @@ export type RtcNetworkConnectionEventDetail = {
   connectionId?: string;
   recipientId?: string;
   message?: Omit<RtcMessage, 'to'> & { to?: string };
+  failure?: RtcReceiveFailure;
 };
 
 export type RtcNetworkConnectionEvent = CustomEvent<RtcNetworkConnectionEventDetail>;

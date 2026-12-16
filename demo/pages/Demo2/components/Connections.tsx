@@ -1,8 +1,15 @@
+import RtcConnection from '@rtc/rtcConnection';
 import { EarIcon, QrCodeIcon, UserRoundIcon, XIcon } from 'lucide-react';
 import React from 'react';
 import { CircleItem } from '../../../components/CircleItem';
 
-export const Connections = () => {
+type ConnectionsProps = {
+  connections: RtcConnection[];
+  onAddConnection: () => void;
+  onConfirmConnection: () => void;
+};
+
+export const Connections = (props: ConnectionsProps) => {
   return (
     <>
       <CircleItem

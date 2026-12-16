@@ -11,7 +11,13 @@ export const ThemeModeSwitcher = () => {
   };
 
   return (
-    <Button variant="ghost" className="rounded-full" onClick={toggle}>
+    <Button
+      variant="ghost"
+      size="icon"
+      className="size-11 rounded-full sm:size-9"
+      aria-label={mode === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+      onClick={toggle}
+    >
       {mode === 'dark' ? <MoonIcon /> : <SunIcon />}
     </Button>
   );

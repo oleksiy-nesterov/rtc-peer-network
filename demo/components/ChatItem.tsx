@@ -1,5 +1,4 @@
 import { HTMLAttributes } from 'react';
-import { undefined } from 'zod';
 import { BlobImage } from './BlobImage';
 import { cn } from '@/shadcn/lib/utils';
 
@@ -23,12 +22,12 @@ export const ChatItem = ({ date, data, userName, align = 'left', className }: Ch
   return (
     <div
       className={cn(
-        'inline-block rounded-[1em] border-2 border-current p-3',
+        'inline-block min-w-0 rounded-[1em] border-2 border-current p-3 [overflow-wrap:anywhere]',
         align === 'full'
           ? undefined
           : align === 'right'
-            ? 'self-end rounded-br-[0] ml-16'
-            : 'self-start rounded-bl-[0] mr-16',
+            ? 'ml-6 self-end rounded-br-[0] sm:ml-16'
+            : 'mr-6 self-start rounded-bl-[0] sm:mr-16',
         className,
       )}
     >

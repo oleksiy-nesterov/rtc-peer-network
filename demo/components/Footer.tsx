@@ -11,7 +11,7 @@ export const Footer = (props: FooterProps) => {
   return (
     <>
       <Separator />
-      <div className="p-2">{children}</div>
+      <div className="p-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">{children}</div>
     </>
   );
 };

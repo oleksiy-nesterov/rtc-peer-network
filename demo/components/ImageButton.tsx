@@ -1,3 +1,4 @@
+import { ImageIcon } from 'lucide-react';
 import { useCallback } from 'react';
 import { convertImageToWebP } from '../utils/images';
 import { Button } from '@/shadcn/ui/button';
@@ -25,8 +26,14 @@ export const ImageButton = (props: ImageButtonProps) => {
   }, [onImage]);
 
   return (
-    <Button onClick={select} type="button">
-      {label}
+    <Button
+      onClick={select}
+      type="button"
+      aria-label={label}
+      className="min-h-11 min-w-11 px-2 sm:min-h-9 sm:px-4"
+    >
+      <ImageIcon className="sm:hidden" />
+      <span className="hidden sm:inline">{label}</span>
     </Button>
   );
 };

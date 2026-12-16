@@ -5,15 +5,16 @@ import React, { useCallback, useState } from 'react';
 
 import { Connection } from './components/Connection';
 import { ConnectionButtons } from './components/ConnectionButtons';
-import { Alert, AlertProps } from '../../components/Alert';
-import { AlertQr, AlertQrProps } from '../../components/AlertQr';
+import { DemoInstructions } from './components/DemoInstructions';
+import { SignalPrompt } from './components/SignalPrompt';
+import { Alert, AlertProps } from '../../providers/PopUpsProvider/popups/Alert';
+import { AlertQr } from '../../providers/PopUpsProvider/popups/AlertQr';
 import { Footer } from '../../components/Footer';
 import { Header } from '../../components/Header';
 
 import { ImageButton } from '../../components/ImageButton';
 import { InputWithButton } from '../../components/InputWithButton';
 import { Navigation } from '../../components/Navigation';
-import { PromptText, PromptTextProps } from '../../components/PromptText';
 import { ThemeModeSwitcher } from '../../components/ThemeModeSwitcher';
 import { useSpinnerOverlay } from '../../providers/SpinnerOverlayProvider';
 import { ScrollArea, ScrollBar } from '@/shadcn/ui/scroll-area';
@@ -26,11 +27,13 @@ const Demo1 = () => {
   const [alertProps, setAlertProps] = useState<Omit<AlertProps, 'isOpen' | 'onOpenChange'>>();
 
   const [isAlertQr, setIsAlertQr] = useState(false);
-  const [alertQrProps, setAlertQrProps] = useState<Omit<AlertQrProps, 'isOpen' | 'onOpenChange'>>();
+  const [signalConnection, setSignalConnection] = useState<RtcConnection>();
+  const [includeHostCandidates, setIncludeHostCandidates] = useState(true);
 
-  const [isSignalPrompt, setIsSignalPrompt] = useState(false);
-  const [signalPromptProps, setSignalPromptProps] =
-    useState<Omit<PromptTextProps, 'isOpen' | 'onOpenChange'>>();
+  const [signalPrompt, setSignalPrompt] = useState<{ kind: 'offer' | 'answer'; isOpen: boolean }>({
+    kind: 'offer',
+    isOpen: false,
+  });
 
   const closeConnection = useCallback(
     (id: string) => {
@@ -52,11 +55,7 @@ const Demo1 = () => {
       const connection = network.connections.find((c) => c.id === id);
       if (!connection) return;
 
-      setAlertQrProps({
-        title: 'Signal message',
-        description: 'Scan or copy the signal message on your device',
-        value: network.getSignalMessageStr(connection),
-      });
+      setSignalConnection(connection);
       setIsAlertQr(true);
     },
     [network],
@@ -92,47 +91,33 @@ const Demo1 = () => {
 
   const newConnection = useCallback(async () => {
     showSpinner();
-    await network.createConnectionWithLocalOffer();
-    showSignalMessage(network.connections[network.connections.length - 1].id);
-    hideSpinner();
+    try {
+      const connection = await network.createConnectionWithLocalOffer();
+      if (connection) showSignalMessage(connection.id);
+    } finally {
+      hideSpinner();
+    }
   }, [hideSpinner, network, showSignalMessage, showSpinner]);
-
-  const newConnectionWithSignal = useCallback(() => {
-    setSignalPromptProps({
-      title: 'Use connection signal',
-      description: 'Paste here connection signal from your device to create new connection',
-      onApply: applySignalMessage,
-      breakMode: 'break-all',
-    });
-    setIsSignalPrompt(true);
-  }, [applySignalMessage]);
-
-  const confirmConnectionBySignal = useCallback(() => {
-    setSignalPromptProps({
-      title: 'Use connection signal',
-      description: 'Paste here connection signal from your device to confirm connection',
-      onApply: applySignalMessage,
-      breakMode: 'break-all',
-    });
-    setIsSignalPrompt(true);
-  }, [applySignalMessage]);
 
   return (
     <>
-      <div className="flex flex-col h-dvh w-dvw">
+      <div className="flex h-dvh w-full flex-col">
         <Header
           before={<Navigation label="Demos" mode="menu" index={false} />}
           title="RTC Network Demo 1"
           subtitle={network.id}
+          stackOnMobile
         >
-          <ConnectionButtons
-            onNewConnection={newConnection}
-            onNewConnectionWithSignal={newConnectionWithSignal}
-            onConfirmConnectionBySignal={confirmConnectionBySignal}
-          />
+          <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:flex sm:flex-none">
+            <ConnectionButtons
+              onNewConnection={newConnection}
+              onNewConnectionWithSignal={() => setSignalPrompt({ kind: 'offer', isOpen: true })}
+              onConfirmConnectionBySignal={() => setSignalPrompt({ kind: 'answer', isOpen: true })}
+            />
+          </div>
           <ThemeModeSwitcher />
         </Header>
-        <ScrollArea className="flex-1 p-2 overflow-y-scroll">
+        <ScrollArea className="min-h-0 flex-1 p-2">
           <div className="flex flex-col flex-1 gap-2">
             {network.connections.map((connection: RtcConnection) => {
               const {
@@ -161,6 +146,7 @@ const Demo1 = () => {
                 />
               );
             })}
+            <DemoInstructions />
           </div>
           <ScrollBar orientation="vertical" />
         </ScrollArea>
@@ -168,7 +154,7 @@ const Demo1 = () => {
           <Footer>
             <InputWithButton
               onSubmit={sendBroadcastMessage}
-              placeholder="Send brodcast message..."
+              placeholder="Broadcast message..."
               buttonLabel="Send"
               icon={<MailOpen />}
             >
@@ -178,9 +164,31 @@ const Demo1 = () => {
         ) : null}
       </div>
 
-      <PromptText isOpen={isSignalPrompt} onOpenChange={setIsSignalPrompt} {...signalPromptProps} />
+      <SignalPrompt
+        {...signalPrompt}
+        onOpenChange={(isOpen) => setSignalPrompt((prompt) => ({ ...prompt, isOpen }))}
+        onApply={applySignalMessage}
+      />
 
-      <AlertQr isOpen={isAlertQr} onOpenChange={setIsAlertQr} {...alertQrProps} />
+      <AlertQr
+        isOpen={isAlertQr}
+        onOpenChange={setIsAlertQr}
+        title="Signal message"
+        description="Scan or copy the signal message on your device"
+        value={
+          signalConnection && network.getSignalMessageStr(signalConnection, includeHostCandidates)
+        }
+      >
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            className="size-5"
+            checked={includeHostCandidates}
+            onChange={(event) => setIncludeHostCandidates(event.target.checked)}
+          />
+          Include local candidates
+        </label>
+      </AlertQr>
 
       <Alert isOpen={isAlert} onOpenChange={setIsAlert} {...alertProps} />
     </>

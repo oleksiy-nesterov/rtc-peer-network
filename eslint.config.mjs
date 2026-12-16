@@ -2,8 +2,7 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import { defineConfig } from 'eslint/config';
 
-import pluginImport from 'eslint-plugin-import';
-import pluginReact from 'eslint-plugin-react';
+import pluginImport from 'eslint-plugin-import-x';
 import pluginReactHooks from 'eslint-plugin-react-hooks';
 import pluginPrettier from 'eslint-plugin-prettier';
 
@@ -14,7 +13,6 @@ export default defineConfig([
     files: ['**/*.{ts,tsx}'],
     plugins: {
       '@typescript-eslint': tseslint.plugin,
-      react: pluginReact,
       'react-hooks': pluginReactHooks,
       prettier: pluginPrettier,
       import: pluginImport,
@@ -26,8 +24,6 @@ export default defineConfig([
         { argsIgnorePattern: '^_', caughtErrorsIgnorePattern: '^_' },
       ],
       'prettier/prettier': 'error',
-      'react/react-in-jsx-scope': 'off',
-      'react/prop-types': 'off',
       'react-hooks/rules-of-hooks': 'error',
       'react-hooks/exhaustive-deps': 'error',
       'import/order': [

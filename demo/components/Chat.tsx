@@ -27,8 +27,8 @@ export const Chat = ({ owner, items, className, children }: ChatProps) => {
 
   return (
     <div className={cn('flex flex-col gap-2 p-2', className)}>
-      <ScrollArea type="always" className="flex-1 overflow-y-scroll">
-        <div className="flex flex-col gap-5 p-5">
+      <ScrollArea type="always" className="min-h-0 min-w-0 flex-1">
+        <div className="flex flex-col gap-3 p-2 sm:gap-5 sm:p-5">
           {items.map((item, index) => {
             const { date, data, sender } = item;
             return (

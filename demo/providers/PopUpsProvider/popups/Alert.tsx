@@ -46,18 +46,22 @@ export const Alert = (props: AlertProps) => {
 
   return (
     <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-sm">
+      <AlertDialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto p-4 sm:max-w-sm sm:p-6">
         <AlertDialogHeader>
           {title ? <AlertDialogTitle>{title}</AlertDialogTitle> : null}
           {description ? <AlertDialogDescription>{description}</AlertDialogDescription> : null}
           {children ? <div>{children}</div> : null}
         </AlertDialogHeader>
         <AlertDialogFooter className="select-none">
-          <AlertDialogCancel onClick={close}>Close</AlertDialogCancel>
+          <AlertDialogCancel className="min-h-11 sm:min-h-9" onClick={close}>
+            Close
+          </AlertDialogCancel>
           {onAction ? (
-            <AlertDialogAction onClick={apply}>{actionLabel || 'Apply'}</AlertDialogAction>
+            <AlertDialogAction className="min-h-11 sm:min-h-9" onClick={apply}>
+              {actionLabel || 'Apply'}
+            </AlertDialogAction>
           ) : null}
-          {actionElement ? <AlertDialogAction asChild>{actionElement}</AlertDialogAction> : null}
+          {actionElement}
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

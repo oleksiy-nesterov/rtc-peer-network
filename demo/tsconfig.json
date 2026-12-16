@@ -2,11 +2,9 @@
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
     "jsx": "react-jsx",
-    "jsxImportSource": "@emotion/react",
-    "baseUrl": ".",
     "paths": {
       "@rtc/*": ["../src/*"],
-      "@/shadcn/*": ["shadcn/*"]
+      "@/shadcn/*": ["./shadcn/*"]
     }
   },
   "include": ["."],

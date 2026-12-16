@@ -1,0 +1,87 @@
+# RTC Peer Network
+
+RtcNetwork is a TypeScript library for connecting browsers and sharing messages and files.
+
+The project has two parts.
+
+- [RtcNetwork](RtcNetwork.md) is the connection library in `src/`.
+- The React app in `demo/` shows how the library works.
+
+## What is an RTC network?
+
+RTC stands for _real-time communication_. WebRTC gives browsers a way to communicate in real time.
+Each browser taking part is called a **peer**. Peers can open a **data channel** to exchange text,
+files, or other app data. [WebRTC overview](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API)
+
+### How peers connect
+
+The first peer makes an **offer**, and the second sends back an **answer**. These two setup messages
+are called **signals**. In Demo 1, you share them as QR codes or text. Vite serves the demo page.
+Once the connection opens, text and files travel over the WebRTC data channel.
+
+The browsers try available network paths. On the same Wi-Fi network, a local path may work. Across
+different networks, **STUN** can help the browsers find an address they can use, and **TURN** can
+relay data when a direct path is blocked.
+[How WebRTC finds a path](https://developer.mozilla.org/en-US/docs/Web/API/WebRTC_API/Protocols)
+
+### What RtcNetwork adds
+
+- One peer can keep several connections open and send a message or file to one peer or several.
+- A connected peer can help two other peers exchange signals. For example, if A and C are both
+  connected to B, B can help A and C try to open their own connection.
+- RtcNetwork splits files into chunks and checks the received file before passing it to the app.
+
+## Run the demo
+
+Use Node.js 20.19 or later in the 20 series, 22.13 or later in the 22 series, or 24 and later. Run
+these commands from the project folder.
+
+```sh
+npm ci
+npm run dev -- --host
+```
+
+Open `http://localhost:5173/demo1` on the computer running Vite. If Vite picks another port,
+use the **Local** URL shown in the terminal and add `/demo1`.
+
+To open Demo 1 on a second device, connect it to the same Wi-Fi network. Open **How to connect two
+devices** at the bottom of Demo 1 and scan the small QR code. You can also type the address next to
+that QR code, or use the **Network** URL from the terminal with `/demo1` added. This QR opens the
+page. The connection QR codes appear in the steps below.
+
+## Connect two devices in Demo 1
+
+1. On the first device, select **Create Connection → New Connection**. This shows the offer QR
+   code. Leave **Include local candidates** checked for a test on the same Wi-Fi network.
+2. On the second device, select **Create Connection → Use Connection Signal**. Select **Scan QR**
+   and scan the offer. You can also copy the offer text on the first device and paste it here.
+   Select **Apply**.
+3. On the second device, select the QR button on the new connection card. This shows the answer.
+4. On the first device, select **Confirm Connection**. Scan the answer or paste its text, then
+   select **Apply**.
+5. Wait for both cards to show **connected**. Send a text message in each direction. To test a
+   file transfer, use **Select Image** on a connection card and check that the image appears on
+   the other device.
+
+You can also test with two tabs on one computer. Use **Copy** and paste the offer and answer between
+the tabs.
+
+### Camera and connection tips
+
+- On a phone using the plain HTTP Wi-Fi address, **Scan QR** takes a photo of the code. For a live
+  preview on the computer, open the local `localhost` address or use HTTPS and allow camera access.
+  [Browser camera requirements](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)
+- Use the offer in **Use Connection Signal** and the answer in **Confirm Connection**.
+- If setup stalls, start with a fresh offer and keep **Include local candidates** checked on both
+  devices.
+
+## Build and check
+
+```sh
+npm run build
+npm run typecheck:src
+npm run typecheck:demo
+npm run lint
+```
+
+`npm run build` builds the library into `dist/`. Use `npx vite build` to build the demo app.

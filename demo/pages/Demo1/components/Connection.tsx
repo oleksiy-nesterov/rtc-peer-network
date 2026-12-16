@@ -40,7 +40,7 @@ export const Connection = (props: ConnectionProps) => {
 
   return (
     <div className="rounded-lg border-3 border-current">
-      <div className="flex flex-col sm:flex-row min-h-[160px] resize-y overflow-hidden">
+      <div className="flex min-h-[160px] flex-col sm:resize-y sm:flex-row sm:overflow-hidden">
         <div className="p-2">
           <ConnectionDetails
             id={id}
@@ -51,9 +51,13 @@ export const Connection = (props: ConnectionProps) => {
             onShowSignalMessage={onShowSignalMessage}
           />
         </div>
-        <div className="flex-1 overflow-hidden">
+        <div className="min-w-0 flex-1 sm:overflow-hidden">
           {connectionState === 'connected' ? (
-            <ConnectionChat className="h-full max-h-full" connectionId={id} senderId={senderId}>
+            <ConnectionChat
+              className="sm:h-full sm:max-h-full"
+              connectionId={id}
+              senderId={senderId}
+            >
               {onSendMessage && (
                 <InputWithButton
                   onSubmit={sendMessage}

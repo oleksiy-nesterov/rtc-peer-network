@@ -4,13 +4,26 @@ import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      name: 'demo-network-url',
+      transformIndexHtml(_html, { server }) {
+        return (server?.resolvedUrls?.network ?? []).map((url) => ({
+          tag: 'meta',
+          attrs: { name: 'demo-network-url', content: url },
+          injectTo: 'head',
+        }));
+      },
+    },
+  ],
   root: 'demo',
   resolve: {
     alias: {
-      '@rtc': path.resolve(process.cwd(), './src'),
-      '@demo': path.resolve(__dirname, './demo'),
-      '@/shadcn': path.resolve(__dirname, './demo/shadcn'),
+      '@rtc': path.resolve(import.meta.dirname, './src'),
+      '@demo': path.resolve(import.meta.dirname, './demo'),
+      '@/shadcn': path.resolve(import.meta.dirname, './demo/shadcn'),
     },
   },
 });

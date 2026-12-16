@@ -12,7 +12,9 @@ import {
   RtcAnswerMessage,
   RtcRecipientsMessage,
   RtcFileMessage,
+  RtcReceiveFailure,
 } from './rtcNetwork.types';
+import { updateFnv1aHash } from './rtcNetwork.utils';
 
 export const handleMessage = (
   message: RtcMessage,
@@ -119,44 +121,88 @@ const handleFileMessage = (
   network: RtcNetwork,
   connections: RtcConnection[],
 ) => {
-  const { fileChunkOffset, fileChunk, fileHash, fileName, fileSize, fileType } = message.meta;
-  const key = `${message.from}-${fileHash}-${fileName}-${connections.map((c) => c.id).join('-')}`;
-
-  if (fileChunkOffset === 0 && !network.fileTransfers[key]) {
-    network.fileTransfers[key] = {
-      size: 0,
-      buffers: [],
-      timeoutId: setTimeout(() => {
-        delete network.fileTransfers[key];
-        // emit timeout event ...
-      }, FILE_TRANSFER_TIMEOUT),
-    };
+  const { fileTransferId, fileChunkOffset, fileChunk, fileHash, fileName, fileSize, fileType } =
+    message.meta;
+  let chunk: Uint8Array<ArrayBuffer> | undefined;
+  if (fileChunk instanceof ArrayBuffer) {
+    chunk = new Uint8Array(fileChunk);
+  } else if (fileChunk instanceof Uint8Array) {
+    chunk = Uint8Array.from(fileChunk);
   }
-
+  const key = JSON.stringify([
+    message.from,
+    connections.map((c) => c.id),
+    fileTransferId ?? [fileHash, fileName],
+  ]);
   const transfer = network.fileTransfers[key];
-
-  if (!transfer) return;
-
-  transfer.buffers.push(fileChunk);
-  transfer.size += fileChunk.byteLength;
-
-  if (transfer.size >= fileSize) {
-    const fileMessage = {
-      from: message.from,
-      to: message.to,
-      data: new File([new Blob(transfer.buffers)], fileName, {
-        type: fileType,
-        lastModified: Date.now(),
-      }),
-    };
-    clearTimeout(transfer.timeoutId);
+  const fail = (reason: RtcReceiveFailure['reason']) => {
     delete network.fileTransfers[key];
     network.emit(
       {
-        type: RtcNetworkEventType.RECEIVED_DATA,
-        message: fileMessage,
+        type: RtcNetworkEventType.RECEIVE_FAILED,
+        message: { from: message.from, to: message.to },
+        failure: { reason, fileName, fileTransferId },
       },
       connections,
     );
+  };
+
+  clearTimeout(transfer?.timeoutId);
+  if (
+    (fileTransferId !== undefined && typeof fileTransferId !== 'string') ||
+    typeof fileName !== 'string' ||
+    typeof fileType !== 'string' ||
+    typeof fileHash !== 'string' ||
+    !Number.isSafeInteger(fileSize) ||
+    fileSize < 0 ||
+    !chunk ||
+    fileChunkOffset !== (transfer?.size ?? 0) ||
+    chunk.byteLength > fileSize - fileChunkOffset ||
+    (chunk.byteLength === 0 && fileSize !== 0) ||
+    (transfer &&
+      (transfer.fileSize !== fileSize ||
+        transfer.fileName !== fileName ||
+        transfer.fileType !== fileType ||
+        transfer.fileHash !== fileHash))
+  ) {
+    fail('invalid-file-chunk');
+    return;
   }
+
+  const size = fileChunkOffset + chunk.byteLength;
+  const checksum = updateFnv1aHash(chunk, transfer?.checksum);
+  const buffers = transfer?.buffers ?? [];
+  buffers.push(chunk);
+
+  if (size < fileSize) {
+    network.fileTransfers[key] = {
+      fileName,
+      fileSize,
+      fileType,
+      fileHash,
+      size,
+      checksum,
+      buffers,
+      timeoutId: setTimeout(() => fail('file-timeout'), FILE_TRANSFER_TIMEOUT),
+    };
+    return;
+  }
+
+  if (checksum.toString(16) !== fileHash) {
+    fail('file-checksum-mismatch');
+    return;
+  }
+
+  delete network.fileTransfers[key];
+  network.emit(
+    {
+      type: RtcNetworkEventType.RECEIVED_DATA,
+      message: {
+        from: message.from,
+        to: message.to,
+        data: new File(buffers, fileName, { type: fileType }),
+      },
+    },
+    connections,
+  );
 };

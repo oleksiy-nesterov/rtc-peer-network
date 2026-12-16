@@ -65,7 +65,7 @@ export const Navigation = ({
         <NavigationMenuList> {getLinks(NavigationMenuItem, index)}</NavigationMenuList>
       </NavigationMenu>
     );
-  }, [className, label, mode]);
+  }, [className, index, label, mode]);
 
   return mode === 'menu' ? (
     items

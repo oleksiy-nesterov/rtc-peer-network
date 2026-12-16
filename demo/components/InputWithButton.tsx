@@ -80,13 +80,13 @@ export const InputWithButton = (props: InputWithButtonProps) => {
           control={form.control}
           name="text"
           render={({ field }) => (
-            <FormItem className="relative flex flex-1 items-center">
+            <FormItem className="relative flex min-w-0 flex-1 items-center">
               <FormControl>
                 <Input
                   placeholder={placeholder}
                   maxLength={maxLength}
                   {...field}
-                  className={`flex-1 ${icon ? 'pl-10' : ''}`}
+                  className={`min-h-11 flex-1 sm:min-h-9 ${icon ? 'pl-8 sm:pl-10' : ''}`}
                 />
               </FormControl>
               <div className="absolute left-2 text-xs transform-[scale(0.7)] pointer-events-none select-none text-muted-foreground">
@@ -95,7 +95,9 @@ export const InputWithButton = (props: InputWithButtonProps) => {
             </FormItem>
           )}
         />
-        <Button variant="secondary">{buttonLabel}</Button>
+        <Button className="min-h-11 px-3 sm:min-h-9 sm:px-4" variant="secondary">
+          {buttonLabel}
+        </Button>
         {children}
       </form>
     </Form>

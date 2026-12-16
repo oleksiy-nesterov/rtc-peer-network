@@ -15,16 +15,16 @@ const Demo2 = () => {
         <ThemeModeSwitcher />
       </Header>
       <div className="flex-1 p-2">
-        <ResizablePanelGroup direction="horizontal" className="w-full h-full rounded-lg border">
-          <ResizablePanel defaultSize={33} maxSize={70} minSize={10}>
+        <ResizablePanelGroup orientation="horizontal" className="w-full h-full rounded-lg border">
+          <ResizablePanel defaultSize="33%" maxSize="70%" minSize="10%">
             <Network />
           </ResizablePanel>
           <ResizableHandle withHandle />
-          <ResizablePanel defaultSize={33} maxSize={70} minSize={10}>
+          <ResizablePanel defaultSize="33%" maxSize="70%" minSize="10%">
             <Network />
           </ResizablePanel>
           <ResizableHandle withHandle />
-          <ResizablePanel defaultSize={33} maxSize={70} minSize={10}>
+          <ResizablePanel defaultSize="33%" maxSize="70%" minSize="10%">
             <Network />
           </ResizablePanel>
         </ResizablePanelGroup>

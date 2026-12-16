@@ -5,11 +5,11 @@
     "target": "ESNext",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "baseUrl": ".",
+    "types": ["node"],
     "paths": {
-      "@rtc/*": ["src/*"],
-      "@demo/*": ["demo/*"],
-      "@/shadcn/*": ["demo/shadcn/*"]
+      "@rtc/*": ["./src/*"],
+      "@demo/*": ["./demo/*"],
+      "@/shadcn/*": ["./demo/shadcn/*"]
     }
   },
   "files": [],

@@ -34,19 +34,22 @@ export const Prompt = <T = string,>(props: PromptProps<T>) => {
   } = props;
   const [currentValue, setCurrentValue] = useState<T | undefined>();
 
-  const close = useCallback(() => {
-    setCurrentValue(undefined);
-    onOpenChange(false);
-  }, [onOpenChange]);
+  const changeOpen = useCallback(
+    (open: boolean) => {
+      if (!open) setCurrentValue(undefined);
+      onOpenChange(open);
+    },
+    [onOpenChange],
+  );
 
   const apply = useCallback(() => {
     onApply?.(currentValue);
-    close();
-  }, [close, currentValue, onApply]);
+    changeOpen(false);
+  }, [changeOpen, currentValue, onApply]);
 
   return (
-    <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-sm">
+    <Dialog open={isOpen} onOpenChange={changeOpen}>
+      <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-y-auto p-4 sm:max-w-sm sm:p-6">
         <DialogHeader>
           {title ? <DialogTitle>{title}</DialogTitle> : null}
           {description ? <DialogDescription>{description}</DialogDescription> : null}
@@ -54,13 +57,13 @@ export const Prompt = <T = string,>(props: PromptProps<T>) => {
         </DialogHeader>
         <DialogFooter className="select-none">
           <DialogClose asChild>
-            <Button onClick={close} variant="outline">
-              Cansel
+            <Button className="min-h-11 sm:min-h-9" variant="outline">
+              Cancel
             </Button>
           </DialogClose>
           {onApply ? (
             <DialogClose asChild>
-              <Button onClick={apply} disabled={!currentValue}>
+              <Button className="min-h-11 sm:min-h-9" onClick={apply} disabled={!currentValue}>
                 {applyLabel}
               </Button>
             </DialogClose>
