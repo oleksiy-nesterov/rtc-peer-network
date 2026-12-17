@@ -127,9 +127,3 @@ npm run lint
 
 `npm run build` builds the library into `dist/`. `npm run build:demo` builds the app into
 `demo/dist/`.
-
-### GitHub Pages
-
-Each push to `master` builds the library, checks the demo types, runs ESLint and publishes
-the demo app to GitHub Pages. To redeploy manually, choose **Actions → Build and deploy demos
-→ Run workflow** on `master`. The workflow uses the GitHub Actions source in **Settings → Pages**.
