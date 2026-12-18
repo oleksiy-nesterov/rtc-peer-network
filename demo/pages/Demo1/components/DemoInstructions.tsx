@@ -1,9 +1,7 @@
-import { DemoLinks } from '../../../components/DemoLinks';
 import { Instructions } from '../../../components/Instructions';
 
 export const DemoInstructions = () => (
-  <Instructions>
-    <DemoLinks name="Demo 1" />
+  <Instructions name="Demo 1">
     <ol className="list-decimal space-y-1.5 ps-5">
       <li>Open Demo 1 on both devices. For a local test, use the same Wi-Fi network.</li>
       <li>

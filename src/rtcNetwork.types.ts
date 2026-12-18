@@ -1,5 +1,6 @@
 export type RtcNetworkConfig = {
   id?: string;
+  disableRecipientSharing?: boolean;
   iceServers?: RTCIceServer[];
 };
 

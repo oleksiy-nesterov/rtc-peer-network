@@ -1,6 +1,6 @@
 import RtcConnection from './rtcConnection';
 import RtcEventListener, { RtcNetworkEventType } from './rtcEventListener';
-import { RECONNECT_TIMEOUT, DEFAULT_STUN } from './rtcNetwork.constants';
+import { RECIPIENTS_SHARING_INTERVAL, DEFAULT_STUN } from './rtcNetwork.constants';
 import {
   isPartialRtcMessage,
   RtcAnswerMessage,
@@ -27,24 +27,26 @@ export class RtcNetwork extends RtcEventListener {
   fileTransfers: Record<string, RtcFileTransfer> = {};
   private fileTransferSequence = 0;
   private readonly applyingAnswers = new WeakSet<RtcConnection>();
+  private readonly recipientSharingDisabled: boolean;
   private readonly iceServers?: RTCIceServer[];
   private destroyed = false;
-  private reconnectTimeoutId: ReturnType<typeof setTimeout> | undefined;
+  private recipientsSharingTimeoutId: ReturnType<typeof setTimeout> | undefined;
 
   constructor(config: RtcNetworkConfig = {}) {
     super();
+    this.recipientSharingDisabled = config.disableRecipientSharing ?? false;
     this.id = config.id || generateName();
     this.iceServers = [
       { urls: DEFAULT_STUN },
       ...(config.iceServers || []).filter((v) => v.urls !== DEFAULT_STUN),
     ];
-    this.reconnect();
+    this.scheduleRecipientsSharing();
   }
 
   destroy() {
     if (this.destroyed) return;
 
-    clearTimeout(this.reconnectTimeoutId);
+    clearTimeout(this.recipientsSharingTimeoutId);
     this.offAll();
     Object.entries(this.fileTransfers).forEach(([key, transfer]) => {
       clearTimeout(transfer.timeoutId);
@@ -65,12 +67,14 @@ export class RtcNetwork extends RtcEventListener {
     return this.connections.some((c) => c.isLive);
   }
 
-  private reconnect() {
-    clearTimeout(this.reconnectTimeoutId);
-    this.reconnectTimeoutId = setTimeout(() => {
+  private scheduleRecipientsSharing() {
+    if (this.recipientSharingDisabled) return;
+
+    clearTimeout(this.recipientsSharingTimeoutId);
+    this.recipientsSharingTimeoutId = setTimeout(() => {
       this.shareRecipients(this.connections);
-      this.reconnect();
-    }, RECONNECT_TIMEOUT);
+      this.scheduleRecipientsSharing();
+    }, RECIPIENTS_SHARING_INTERVAL);
   }
 
   private shareRecipients(connection: RtcConnection | RtcConnection[]) {
@@ -115,8 +119,8 @@ export class RtcNetwork extends RtcEventListener {
         this.connections = this.connections.filter((connection) => connection.id !== c.id);
       },
       onConnect: (c) => {
-        if (c.recipientId) {
-          this.reconnect();
+        if (!this.recipientSharingDisabled && c.recipientId) {
+          this.scheduleRecipientsSharing();
           this.shareRecipients(c);
         }
       },

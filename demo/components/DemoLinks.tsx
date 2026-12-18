@@ -18,39 +18,30 @@ const getShareUrls = () => {
   return origins.map((url) => new URL(pathname, url).href);
 };
 
-export const DemoLinks = ({ name, qrOnly = false }: { name: string; qrOnly?: boolean }) => {
+export const DemoLinks = ({ name }: { name: string }) => {
   const shareUrls = getShareUrls();
 
+  if (!shareUrls.length) return null;
+
   return (
-    <>
-      {shareUrls.length > 0 ? (
-        <div className="space-y-2">
-          {!qrOnly && <p>Open {name} on another device</p>}
-          <ul className="space-y-2">
-            {shareUrls.map((url) => (
-              <li key={url} className={qrOnly ? 'flex justify-center' : 'flex items-center gap-3'}>
-                <QRCodeSVG
-                  title={`Open ${name} on another device`}
-                  size={qrOnly ? 152 : 96}
-                  marginSize={4}
-                  value={url}
-                  className="shrink-0 rounded-sm"
-                />
-                {!qrOnly && (
-                  <a href={url} className="min-w-0 break-all underline underline-offset-2">
-                    {url}
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : (
-        <p>
-          To open this demo from another device on Wi-Fi, start Vite with{' '}
-          <code>npm run dev -- --host</code>.
-        </p>
-      )}
-    </>
+    <div className="space-y-2">
+      <p>Open {name} on another device</p>
+      <ul className="space-y-2">
+        {shareUrls.map((url) => (
+          <li key={url} className="flex items-center gap-3">
+            <QRCodeSVG
+              title={`Open ${name} on another device`}
+              size={96}
+              marginSize={4}
+              value={url}
+              className="shrink-0 rounded-sm"
+            />
+            <a href={url} className="min-w-0 break-all underline underline-offset-2">
+              {url}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 };

@@ -34,7 +34,7 @@ jobs:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
         run: |
           npm run build:demo -- --base "$BASE_PATH/"
-          for route in demo1 demo2; do
+          for route in demo1 demo2 demo3; do
             mkdir -p "demo/dist/$route"
             cp demo/dist/index.html "demo/dist/$route/index.html"
           done

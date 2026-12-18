@@ -3,24 +3,24 @@ import { RtcConnectionEventType, RtcNetworkConnectionEvent } from '@rtc/rtcEvent
 import { decompressMessage } from '@rtc/rtcNetwork.utils';
 import { useRtcNetwork } from '@rtc/rtcNetworkProvider';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { QrPicker } from '../../../components/QrPicker';
-import { Alert } from '../../../providers/PopUpsProvider/popups/Alert';
-import { AlertQr } from '../../../providers/PopUpsProvider/popups/AlertQr';
+import { Alert } from '../providers/PopUpsProvider/popups/Alert';
+import { AlertQr } from '../providers/PopUpsProvider/popups/AlertQr';
+import { QrPicker } from './QrPicker';
 import { Button } from '@/shadcn/ui/button';
 
 export type PairingMode = 'show' | 'scan';
 
 const steps = {
   preparing: ['Preparing QR code…', 'Keep this window open.'],
-  offer: ['Show QR', 'On the other device, choose Connect → Scan QR.'],
+  offer: ['Show QR', 'On the other device, choose Connect → Connect with QR.'],
   answer: ['QR answer', 'On the first device, choose Scan QR Answer and scan this code.'],
-  connecting: ['Connecting…', 'Keep both devices online until the chat opens.'],
+  connecting: ['Connecting…', 'Keep both devices online until the connection opens.'],
   failed: ['Connection failed', 'Close this window and start again with a new QR code.'],
 };
 
-type PairingDialogProps = { mode: PairingMode; onClose: () => void };
+type PairingDialogProps = { mode: PairingMode; onClose: () => void; inviteHint?: string };
 
-export const PairingDialog = ({ mode, onClose }: PairingDialogProps) => {
+export const PairingDialog = ({ mode, onClose, inviteHint }: PairingDialogProps) => {
   const { network } = useRtcNetwork();
   const [step, setStep] = useState<keyof typeof steps | 'scan' | 'confirm'>(
     mode === 'show' ? 'preparing' : 'scan',
@@ -142,7 +142,7 @@ export const PairingDialog = ({ mode, onClose }: PairingDialogProps) => {
       if (!open) onClose();
     },
     title: step === 'offer' ? <span className="sr-only">{title}</span> : title,
-    description,
+    description: step === 'offer' ? (inviteHint ?? description) : description,
   };
 
   if (step !== 'offer' && step !== 'answer') return <Alert {...popup} />;
